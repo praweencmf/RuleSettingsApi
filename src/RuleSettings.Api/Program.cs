@@ -1,15 +1,8 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using RuleSettings.Api.Middleware;
-using RuleSettings.Api.Security;
-using RuleSettings.Application;
-using RuleSettings.Application.Abstractions;
-using RuleSettings.Application.Common;
-using RuleSettings.Infrastructure;
-using RuleSettings.Infrastructure.Security;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);

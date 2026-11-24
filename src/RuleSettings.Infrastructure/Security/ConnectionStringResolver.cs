@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using RuleSettings.Application.Abstractions;
 
 namespace RuleSettings.Infrastructure.Security;
 

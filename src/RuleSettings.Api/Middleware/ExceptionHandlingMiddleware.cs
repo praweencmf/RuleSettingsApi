@@ -1,6 +1,5 @@
-using System.Net;
 using Microsoft.AspNetCore.Mvc;
-using RuleSettings.Application.Exceptions;
+using System.Net;
 
 namespace RuleSettings.Api.Middleware;
 

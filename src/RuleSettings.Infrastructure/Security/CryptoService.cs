@@ -1,7 +1,6 @@
+using Microsoft.Extensions.Configuration;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
-using RuleSettings.Application.Abstractions;
 
 namespace RuleSettings.Infrastructure.Security;
 

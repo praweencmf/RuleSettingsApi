@@ -1,6 +1,5 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
-using RuleSettings.Application.Services;
 
 namespace RuleSettings.Application;
 

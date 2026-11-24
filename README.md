@@ -3,12 +3,17 @@
 .NET 8 Web API migrated from the legacy WebForms *Rule-based Control* app. Same Oracle PL/SQL packages, same behaviour; API only (UI comes later).
 
 ```
-src/RuleSettings.Domain          entities
-src/RuleSettings.Application     service interfaces + services, DTOs, AutoMapper profiles, exceptions, repository interfaces
-src/RuleSettings.Infrastructure  IOracleExecutor (ADO.NET), repositories, AES crypto, JWT
-src/RuleSettings.Api             controllers, exception middleware, Swagger, Program.cs
-tests/RuleSettings.Tests         unit tests
+src/RuleSettings.Domain          Entities/                      one file per entity
+src/RuleSettings.Application     Common/{Abstractions,Dtos,Exceptions,Mapping}
+                                 Features/<Feature>/{Dtos,Interfaces,Services,Mapping}
+                                   (service + repository interfaces, services, DTOs, one AutoMapper profile per feature)
+src/RuleSettings.Infrastructure  Data/ (IOracleExecutor), Security/ (crypto, JWT),
+                                 Repositories/<Feature>/ (Oracle repositories)
+src/RuleSettings.Api             Controllers/ (one per file), Middleware/, Security/ (policies), Program.cs
+tests/RuleSettings.Tests         one test class per file
 ```
+
+Features: Auth, Modules, MenuItems, Roles, UserGroupRoles, MenuRoles, UserGroupMenuRoles, SpcRuleSettings, SpcLookups. One type per file; file name = type name; namespaces match folders. `/health` is a health-check endpoint (no controller).
 
 Dependencies point inward (Api -> Application/Infrastructure -> Domain); everything is wired through DI interfaces.
 

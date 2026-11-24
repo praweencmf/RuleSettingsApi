@@ -1,5 +1,4 @@
 using System.Data;
-using RuleSettings.Domain.Entities;
 
 namespace RuleSettings.Infrastructure.Data;
 

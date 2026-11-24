@@ -1,10 +1,5 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using RuleSettings.Application.Abstractions;
-using RuleSettings.Application.Repositories;
-using RuleSettings.Infrastructure.Data;
-using RuleSettings.Infrastructure.Repositories;
-using RuleSettings.Infrastructure.Security;
 
 namespace RuleSettings.Infrastructure;
 
