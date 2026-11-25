@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using RuleSettings.Api.Swagger;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,13 +57,7 @@ builder.Services.AddSwaggerGen(options =>
         Scheme = "bearer",
         BearerFormat = "JWT"
     });
-    options.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } },
-            Array.Empty<string>()
-        }
-    });
+    options.OperationFilter<BearerSecurityOperationFilter>();
 });
 
 var app = builder.Build();
@@ -79,7 +74,7 @@ if (encryptIndex >= 0)
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseSwagger();
-app.UseSwaggerUI();
+app.UseSwaggerUI(o => o.EnablePersistAuthorization());
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

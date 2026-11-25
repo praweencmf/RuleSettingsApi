@@ -45,6 +45,13 @@ dotnet user-secrets set "ConnectionStrings:Default" "Data Source=...;User Id=RTT
 
 Containers/CI: set the same names as environment variables (`Jwt__Secret`, `RULESETTINGS_CRYPTO_KEY`). Logs go to stdout via Serilog (configured in the `Serilog` section).
 
+### Using Swagger with the JWT
+
+1. Run `POST /api/auth/login` and copy the `token` value from the response.
+2. Click **Authorize** (top right), paste **only the raw token** (no `Bearer ` prefix) into the Bearer box, then **Authorize** and **Close**. Protected endpoints show a closed lock.
+3. Call any endpoint. The generated curl must contain `-H 'Authorization: Bearer ...'`; if it does not, the token was not authorized (a 401 with `www-authenticate: Bearer` means no valid token was sent). The authorization is kept across page reloads; the token expires after 30 minutes, so log in again.
+After changing the code, restart the running API.
+
 ### Generate the `ENC:` password
 
 ```powershell
