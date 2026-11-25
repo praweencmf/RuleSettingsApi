@@ -26,7 +26,8 @@ public class ExceptionHandlingMiddleware
             var (status, title, detail) = Map(ex);
             if (status == HttpStatusCode.InternalServerError)
             {
-                _logger.LogError(ex, "Unhandled exception");
+                _logger.LogError(ex, "Unhandled exception for {Method} {Path} (traceId {TraceId})",
+                    context.Request.Method, context.Request.Path, context.TraceIdentifier);
             }
             else
             {

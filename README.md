@@ -35,6 +35,14 @@ dotnet user-secrets set RULESETTINGS_CRYPTO_KEY "<key>"
 dotnet user-secrets set Jwt:Secret "<random string, 32+ chars>"
 ```
 
+For local testing with a plain DB password, keep it out of git by putting the whole connection string in user-secrets:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" "Data Source=...;User Id=RTT_ADMIN;Password=<plain>;" --project src\RuleSettings.Api
+```
+
+`Jwt:Secret` is validated at startup: the app refuses to start with a clear message if it is missing or shorter than 32 characters (without it every login would fail with a 500). Unhandled 500s are logged with the full exception, request path and `traceId` (the same `traceId` returned in the ProblemDetails).
+
 Containers/CI: set the same names as environment variables (`Jwt__Secret`, `RULESETTINGS_CRYPTO_KEY`). Logs go to stdout via Serilog (configured in the `Serilog` section).
 
 ### Generate the `ENC:` password

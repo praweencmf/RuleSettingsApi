@@ -7,7 +7,11 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<JwtOptions>().Bind(configuration.GetSection(JwtOptions.SectionName));
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => o.Secret.Length >= 32,
+                "Jwt:Secret must be configured (>= 32 characters). Run: dotnet user-secrets set Jwt:Secret \"<random 32+ chars>\" --project src/RuleSettings.Api (or set env var Jwt__Secret).")
+            .ValidateOnStart();
         services.AddSingleton<ICryptoService, CryptoService>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
