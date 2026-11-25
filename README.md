@@ -24,6 +24,7 @@ Dependencies point inward (Api -> Application/Infrastructure -> Domain); everyth
 | `ConnectionStrings:Default` | `appsettings.json` | Q DB, password is `Password=ENC:<base64>` (placeholder committed) |
 | `RULESETTINGS_CRYPTO_KEY` | env var / user-secrets | AES key; never committed |
 | `Jwt:Secret` (`Jwt__Secret`) | env var / user-secrets | >= 32 chars; never committed |
+| `Login:AppName` / `Login:AppVersion` / `Login:Terminal` | appsettings (optional) | passed to `sp_validate_user_login`; defaults `RuleSettingsApp` / empty (as the legacy app) / machine name |
 | `Jwt:Issuer/Audience/ExpiryMinutes` | `appsettings.json` | token lifetime 30 min |
 
 Development with user-secrets:

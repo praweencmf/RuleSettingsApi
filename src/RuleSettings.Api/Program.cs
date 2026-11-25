@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Host.UseSerilog((context, configuration) => configuration.ReadFrom.Configuration(context.Configuration));
 
 builder.Services.AddApplication();
+builder.Services.AddSingleton(builder.Configuration.GetSection(LoginOptions.SectionName).Get<LoginOptions>() ?? new LoginOptions());
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();

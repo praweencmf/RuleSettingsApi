@@ -4,8 +4,7 @@ namespace RuleSettings.Application.Features.Auth.Services;
 
 public class AuthService : IAuthService
 {
-    private const string AppName = "RuleSettingsApp";
-
+    private readonly LoginOptions _login;
     private readonly IAuthRepository _auth;
     private readonly IUserGroupRoleRepository _userGroups;
     private readonly IUserGroupMenuRoleRepository _userGroupMenuRoles;
@@ -19,8 +18,9 @@ public class AuthService : IAuthService
     public AuthService(
         IAuthRepository auth, IUserGroupRoleRepository userGroups, IUserGroupMenuRoleRepository userGroupMenuRoles,
         IRoleRepository roles, IMenuRoleRepository menuRoles, IMenuItemRepository menuItems, IModuleRepository modules,
-        IJwtTokenService jwt, ICurrentUser user)
+        IJwtTokenService jwt, ICurrentUser user, LoginOptions login)
     {
+        _login = login;
         _auth = auth;
         _userGroups = userGroups;
         _userGroupMenuRoles = userGroupMenuRoles;
@@ -34,8 +34,8 @@ public class AuthService : IAuthService
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request)
     {
-        var appVersion = Assembly.GetEntryAssembly()?.GetName().Version?.ToString() ?? "1.0.0.0";
-        await _auth.ValidateLoginAsync(request.UserId, request.Password, Environment.MachineName.ToUpperInvariant(), AppName, appVersion);
+        var terminal = string.IsNullOrWhiteSpace(_login.Terminal) ? Environment.MachineName.ToUpperInvariant() : _login.Terminal;
+        await _auth.ValidateLoginAsync(request.UserId, request.Password, terminal, _login.AppName, _login.AppVersion);
 
         var logins = await _auth.GetUserGroupsAsync(request.UserId);
         var userId = logins.FirstOrDefault()?.UserId ?? request.UserId;
