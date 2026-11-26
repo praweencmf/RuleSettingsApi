@@ -1,23 +1,20 @@
 namespace RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 
-public class ProtosDataRepository : IProtosDataRepository
+public class ProtosDataRepository : DbRepository, IProtosDataRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public ProtosDataRepository(IOracleExecutor db)
+    public ProtosDataRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
     public Task<List<ProtosData>> GetFacilityProdLevelsAsync() =>
-        _db.QueryAsync("pkg_protos_data.get_facility_prodlevel_info", row => new ProtosData
+        QueryAsync("pkg_protos_data.get_facility_prodlevel_info", row => new ProtosData
         {
             Facility = row.Get<string>("cfa_facility"),
             ProdLevel = row.Get<string>("cpl_name")
         });
 
     public Task<List<ProtosData>> GetProductsAsync(string facility, string prodLevel) =>
-        _db.QueryAsync("pkg_protos_data.get_products_info", row => new ProtosData
+        QueryAsync("pkg_protos_data.get_products_info", row => new ProtosData
         {
             Facility = row.Get<string>("cfa_facility"),
             ProdLevel = row.Get<string>("cpl_name"),
@@ -25,5 +22,5 @@ public class ProtosDataRepository : IProtosDataRepository
             ProductType = row.Get<string>("spr_product_type"),
             ProductClass = row.Get<string>("spr_product_class"),
             ProductGroup = row.Get<string>("spr_product_group")
-        }, ("facility_i", facility), ("prodlevel_i", prodLevel));
+        }, new DbParVarChar2("facility_i", facility), new DbParVarChar2("prodlevel_i", prodLevel));
 }

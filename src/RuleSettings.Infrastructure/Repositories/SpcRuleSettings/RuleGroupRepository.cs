@@ -1,29 +1,26 @@
 namespace RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 
-public class RuleGroupRepository : IRuleGroupRepository
+public class RuleGroupRepository : DbRepository, IRuleGroupRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public RuleGroupRepository(IOracleExecutor db)
+    public RuleGroupRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
-    public Task<List<RuleGroup>> GetAllAsync() => _db.QueryAsync("PKG_RULE_GROUP.sp_rule_group_get", Map);
+    public Task<List<RuleGroup>> GetAllAsync() => QueryAsync("PKG_RULE_GROUP.sp_rule_group_get", Map);
 
     public Task<List<RuleGroup>> GetByMasterIdAsync(int masterId) =>
-        _db.QueryAsync("PKG_RULE_GROUP.sp_rule_group_get_by_master_id", Map, ("masterId_i", masterId));
+        QueryAsync("PKG_RULE_GROUP.sp_rule_group_get_by_master_id", Map, new DbParInt32("masterId_i", masterId));
 
     public async Task<int> AddAsync(RuleGroup group)
     {
-        var id = await _db.NextValAsync("SEQ_S_RULE_GROUP_ID");
-        await _db.ExecuteAsync("PKG_RULE_GROUP.sp_rule_group_add", ("id_i", id), ("masterId_i", group.MasterId),
-            ("criteria_i", group.Criteria), ("createBy_i", group.CreateBy));
+        var id = await NextValAsync("SEQ_S_RULE_GROUP_ID");
+        await ExecuteAsync("PKG_RULE_GROUP.sp_rule_group_add", new DbParInt32("id_i", id), new DbParInt32("masterId_i", group.MasterId),
+            new DbParVarChar2("criteria_i", group.Criteria), new DbParVarChar2("createBy_i", group.CreateBy));
         return id;
     }
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        _db.ExecuteAsync("PKG_RULE_GROUP.sp_rule_group_delete", ("id_i", id), ("deleteBy_i", deleteBy));
+        ExecuteAsync("PKG_RULE_GROUP.sp_rule_group_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy));
 
     private static RuleGroup Map(DbRow row) => row.Audit(new RuleGroup
     {

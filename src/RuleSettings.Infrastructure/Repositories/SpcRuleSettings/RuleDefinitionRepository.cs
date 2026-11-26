@@ -1,32 +1,29 @@
 namespace RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 
-public class RuleDefinitionRepository : IRuleDefinitionRepository
+public class RuleDefinitionRepository : DbRepository, IRuleDefinitionRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public RuleDefinitionRepository(IOracleExecutor db)
+    public RuleDefinitionRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
-    public Task<List<RuleDefinition>> GetAllAsync() => _db.QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get", Map);
+    public Task<List<RuleDefinition>> GetAllAsync() => QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get", Map);
 
     public Task<List<RuleDefinition>> GetByGroupIdAsync(int groupId) =>
-        _db.QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_groupId", Map, ("groupId_i", groupId));
+        QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_groupId", Map, new DbParInt32("groupId_i", groupId));
 
     public Task<List<RuleDefinition>> GetByParameterIdAsync(int parameterId) =>
-        _db.QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_paramid", Map, ("paramId_i", parameterId));
+        QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_paramid", Map, new DbParInt32("paramId_i", parameterId));
 
     public async Task<int> AddAsync(RuleDefinition definition)
     {
-        var id = await _db.NextValAsync("SEQ_S_RULE_DEFINITION_ID");
-        await _db.ExecuteAsync("PKG_RULE_DEFINITION.sp_rule_def_add", ("id_i", id), ("groupId_i", definition.GroupId),
-            ("paramId_i", definition.ParameterId), ("paramValue_i", definition.Value), ("createBy_i", definition.CreateBy));
+        var id = await NextValAsync("SEQ_S_RULE_DEFINITION_ID");
+        await ExecuteAsync("PKG_RULE_DEFINITION.sp_rule_def_add", new DbParInt32("id_i", id), new DbParInt32("groupId_i", definition.GroupId),
+            new DbParInt32("paramId_i", definition.ParameterId), new DbParVarChar2("paramValue_i", definition.Value), new DbParVarChar2("createBy_i", definition.CreateBy));
         return id;
     }
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        _db.ExecuteAsync("PKG_RULE_DEFINITION.sp_rule_def_delete", ("id_i", id), ("deleteBy_i", deleteBy));
+        ExecuteAsync("PKG_RULE_DEFINITION.sp_rule_def_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy));
 
     private static RuleDefinition Map(DbRow row) => row.Audit(new RuleDefinition
     {

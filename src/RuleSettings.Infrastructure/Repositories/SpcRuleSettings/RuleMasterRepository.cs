@@ -1,36 +1,33 @@
 namespace RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 
-public class RuleMasterRepository : IRuleMasterRepository
+public class RuleMasterRepository : DbRepository, IRuleMasterRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public RuleMasterRepository(IOracleExecutor db)
+    public RuleMasterRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
-    public Task<List<RuleMaster>> GetAllAsync() => _db.QueryAsync("PKG_RULE_MASTER.sp_rule_master_get", Map);
+    public Task<List<RuleMaster>> GetAllAsync() => QueryAsync("PKG_RULE_MASTER.sp_rule_master_get", Map);
 
     public async Task<RuleMaster?> GetByIdAsync(int id) =>
-        (await _db.QueryAsync("PKG_RULE_MASTER.sp_rule_master_get_by_id", Map, ("id_i", id))).FirstOrDefault();
+        (await QueryAsync("PKG_RULE_MASTER.sp_rule_master_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
 
     public Task<List<RuleMaster>> GetByNameAsync(string name) =>
-        _db.QueryAsync("PKG_RULE_MASTER.sp_rule_master_get_by_name", Map, ("name_i", name));
+        QueryAsync("PKG_RULE_MASTER.sp_rule_master_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     public async Task<int> AddAsync(RuleMaster master)
     {
-        var id = await _db.NextValAsync("SEQ_S_RULE_MASTER_ID");
-        await _db.ExecuteAsync("PKG_RULE_MASTER.sp_rule_master_add", ("id_i", id), ("name_i", master.Name),
-            ("typeId_i", master.TypeId), ("createBy_i", master.CreateBy));
+        var id = await NextValAsync("SEQ_S_RULE_MASTER_ID");
+        await ExecuteAsync("PKG_RULE_MASTER.sp_rule_master_add", new DbParInt32("id_i", id), new DbParVarChar2("name_i", master.Name),
+            new DbParInt32("typeId_i", master.TypeId), new DbParVarChar2("createBy_i", master.CreateBy));
         return id;
     }
 
     public Task UpdateAsync(RuleMaster master) =>
-        _db.ExecuteAsync("PKG_RULE_MASTER.sp_rule_master_edit", ("id_i", master.Id), ("name_i", master.Name),
-            ("typeId_i", master.TypeId), ("updateBy_i", master.UpdateBy));
+        ExecuteAsync("PKG_RULE_MASTER.sp_rule_master_edit", new DbParInt32("id_i", master.Id), new DbParVarChar2("name_i", master.Name),
+            new DbParInt32("typeId_i", master.TypeId), new DbParVarChar2("updateBy_i", master.UpdateBy));
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        _db.ExecuteAsync("PKG_RULE_MASTER.sp_rule_master_delete", ("id_i", id), ("deleteBy_i", deleteBy));
+        ExecuteAsync("PKG_RULE_MASTER.sp_rule_master_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy));
 
     private static RuleMaster Map(DbRow row) => row.Audit(new RuleMaster
     {

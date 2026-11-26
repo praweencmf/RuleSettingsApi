@@ -1,33 +1,30 @@
 namespace RuleSettings.Infrastructure.Repositories.Modules;
 
-public class ModuleRepository : IModuleRepository
+public class ModuleRepository : DbRepository, IModuleRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public ModuleRepository(IOracleExecutor db)
+    public ModuleRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
-    public Task<List<Module>> GetAllAsync() => _db.QueryAsync("pkg_modules.sp_modules_get", Map);
+    public Task<List<Module>> GetAllAsync() => QueryAsync("pkg_modules.sp_modules_get", Map);
 
     public async Task<Module?> GetByIdAsync(int id) =>
-        (await _db.QueryAsync("pkg_modules.sp_modules_get_by_id", Map, ("id_i", id))).FirstOrDefault();
+        (await QueryAsync("pkg_modules.sp_modules_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
 
     public Task<List<Module>> GetByNameAsync(string name) =>
-        _db.QueryAsync("pkg_modules.sp_modules_get_by_name", Map, ("name_i", name));
+        QueryAsync("pkg_modules.sp_modules_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     public Task AddAsync(Module module) =>
-        _db.ExecuteAsync("pkg_modules.sp_modules_add", ("name_i", module.Name), ("sequenceNumber_i", module.SequenceNumber),
-            ("pageUrl_i", module.PageUrl), ("menuTableQuery_i", module.MenuTableQuery), ("createby_i", module.CreateBy));
+        ExecuteAsync("pkg_modules.sp_modules_add", new DbParVarChar2("name_i", module.Name), new DbParInt32("sequenceNumber_i", module.SequenceNumber),
+            new DbParVarChar2("pageUrl_i", module.PageUrl), new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery), new DbParVarChar2("createby_i", module.CreateBy));
 
     public Task UpdateAsync(Module module) =>
-        _db.ExecuteAsync("pkg_modules.sp_modules_edit", ("id_i", module.Id), ("name_i", module.Name),
-            ("sequenceNumber_i", module.SequenceNumber), ("pageUrl_i", module.PageUrl),
-            ("menuTableQuery_i", module.MenuTableQuery), ("updateBy_i", module.UpdateBy));
+        ExecuteAsync("pkg_modules.sp_modules_edit", new DbParInt32("id_i", module.Id), new DbParVarChar2("name_i", module.Name),
+            new DbParInt32("sequenceNumber_i", module.SequenceNumber), new DbParVarChar2("pageUrl_i", module.PageUrl),
+            new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery), new DbParVarChar2("updateBy_i", module.UpdateBy));
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        _db.ExecuteAsync("pkg_modules.sp_modules_delete", ("id_i", id), ("deleteby_i", deleteBy));
+        ExecuteAsync("pkg_modules.sp_modules_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy));
 
     private static Module Map(DbRow row) => row.Audit(new Module
     {

@@ -1,18 +1,15 @@
 namespace RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 
-public class RuleParameterRepository : IRuleParameterRepository
+public class RuleParameterRepository : DbRepository, IRuleParameterRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public RuleParameterRepository(IOracleExecutor db)
+    public RuleParameterRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
-    public Task<List<RuleParameter>> GetAllAsync() => _db.QueryAsync("PKG_RULE_PARAMETERS.sp_rule_parameters_get", Map);
+    public Task<List<RuleParameter>> GetAllAsync() => QueryAsync("PKG_RULE_PARAMETERS.sp_rule_parameters_get", Map);
 
     public Task<List<RuleParameter>> GetByNameAsync(string name) =>
-        _db.QueryAsync("PKG_RULE_PARAMETERS.sp_rule_params_get_by_name", Map, ("name_i", name));
+        QueryAsync("PKG_RULE_PARAMETERS.sp_rule_params_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     private static RuleParameter Map(DbRow row) => row.Audit(new RuleParameter
     {

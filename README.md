@@ -7,7 +7,7 @@ src/RuleSettings.Domain          Entities/                      one file per ent
 src/RuleSettings.Application     Common/{Abstractions,Dtos,Exceptions,Mapping}
                                  Features/<Feature>/{Dtos,Interfaces,Services,Mapping}
                                    (service + repository interfaces, services, DTOs, one AutoMapper profile per feature)
-src/RuleSettings.Infrastructure  Data/ (IOracleExecutor), Security/ (crypto, JWT),
+src/RuleSettings.Infrastructure  Data/ (DbSession, DbRepository over ClassLibrary1), Security/ (crypto, JWT),
                                  Repositories/<Feature>/ (Oracle repositories)
 src/RuleSettings.Api             Controllers/ (one per file), Middleware/, Security/ (policies), Program.cs
 tests/RuleSettings.Tests         one test class per file
@@ -73,7 +73,7 @@ In Swagger: call `POST /api/auth/login`, click **Authorize**, paste the token.
 
 ## Data access: ClassLibrary1
 
-Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 8 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. `ClassLibraryOracleExecutor` (implements `IOracleExecutor`/`IUnitOfWork`) uses its `DbMgr`/`DbTrans`/`DbPar*` and is the **default** (`Database:Provider` = `ClassLibrary`). Set `Database:Provider=Native` to use the plain Oracle.ManagedDataAccess executor instead. Logging stays on Serilog.
+Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 8 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. Every repository derives from `Data\DbRepository`, which calls `DbMgr.ExecProc` / `DbMgr.ExecProcRetDataView` (and `DbTrans` inside a unit of work) with `DbParInt32` / `DbParVarChar2` parameters (see e.g. `Repositories\Modules\ModuleRepository.cs`), the same PL/SQL packages as the legacy DAL. `Data\DbSession` configures `DbMgr` and owns the transaction. There is no inline SQL apart from sequence `NEXTVAL` (also via `DbMgr`). Logging stays on Serilog.
 
 Linux: the library's only Windows-only code (`WindowsIdentity`, AD `AccountManagement`) is not on the DbMgr path, and `System.DirectoryServices.AccountManagement` is not copied to the publish output. A `linux-x64` self-contained publish was run under WSL2 Ubuntu against Q3: `/health` Healthy and login 41965 returned a JWT. Not tested in Docker.
 

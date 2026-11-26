@@ -1,32 +1,29 @@
 namespace RuleSettings.Infrastructure.Repositories.UserGroupRoles;
 
-public class UserGroupRoleRepository : IUserGroupRoleRepository
+public class UserGroupRoleRepository : DbRepository, IUserGroupRoleRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public UserGroupRoleRepository(IOracleExecutor db)
+    public UserGroupRoleRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
-    public Task<List<UserGroupRole>> GetAllAsync() => _db.QueryAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_get", Map);
+    public Task<List<UserGroupRole>> GetAllAsync() => QueryAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_get", Map);
 
     public async Task<UserGroupRole?> GetByIdAsync(int id) =>
-        (await _db.QueryAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_get_by_id", Map, ("id_i", id))).FirstOrDefault();
+        (await QueryAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
 
     public Task<List<UserGroupRole>> GetByNameAsync(string name) =>
-        _db.QueryAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_get_by_name", Map, ("name_i", name));
+        QueryAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     public Task AddAsync(UserGroupRole group) =>
-        _db.ExecuteAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_add", ("name_i", group.Name),
-            ("description_i", group.Description), ("createBy_i", group.CreateBy));
+        ExecuteAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_add", new DbParVarChar2("name_i", group.Name),
+            new DbParVarChar2("description_i", group.Description), new DbParVarChar2("createBy_i", group.CreateBy));
 
     public Task UpdateAsync(UserGroupRole group) =>
-        _db.ExecuteAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_edit", ("id_i", group.Id), ("name_i", group.Name),
-            ("description_i", group.Description), ("updateBy_i", group.UpdateBy));
+        ExecuteAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_edit", new DbParInt32("id_i", group.Id), new DbParVarChar2("name_i", group.Name),
+            new DbParVarChar2("description_i", group.Description), new DbParVarChar2("updateBy_i", group.UpdateBy));
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        _db.ExecuteAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_delete", ("id_i", id), ("deleteBy_i", deleteBy));
+        ExecuteAsync("PKG_USER_GROUP_ROLES.sp_u_group_roles_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy));
 
     private static UserGroupRole Map(DbRow row) => row.Audit(new UserGroupRole
     {

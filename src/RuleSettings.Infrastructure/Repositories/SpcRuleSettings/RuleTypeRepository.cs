@@ -1,16 +1,13 @@
 namespace RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 
-public class RuleTypeRepository : IRuleTypeRepository
+public class RuleTypeRepository : DbRepository, IRuleTypeRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public RuleTypeRepository(IOracleExecutor db)
+    public RuleTypeRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
     public Task<List<RuleType>> GetAllAsync() =>
-        _db.QueryAsync("PKG_RTT_RULE_TYPES.sp_rule_types_get", row => row.Audit(new RuleType
+        QueryAsync("PKG_RTT_RULE_TYPES.sp_rule_types_get", row => row.Audit(new RuleType
         {
             Id = row.Get<int>("SRT_ID"),
             Name = row.Get<string>("SRT_NAME") ?? string.Empty,

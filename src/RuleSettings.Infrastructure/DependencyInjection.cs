@@ -23,20 +23,9 @@ public static class DependencyInjection
             return ConnectionStringResolver.Resolve(raw, sp.GetRequiredService<ICryptoService>());
         }
 
-        // Database:Provider = ClassLibrary (default, shared ClassLibrary1 as the legacy DAL) | Native (Oracle driver directly).
-        var provider = configuration["Database:Provider"] ?? "ClassLibrary";
-        if (provider.Equals("Native", StringComparison.OrdinalIgnoreCase))
-        {
-            services.AddScoped<OracleExecutor>(sp => new OracleExecutor(() => ResolveConnectionString(sp)));
-            services.AddScoped<IOracleExecutor>(sp => sp.GetRequiredService<OracleExecutor>());
-            services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<OracleExecutor>());
-        }
-        else
-        {
-            services.AddScoped<ClassLibraryOracleExecutor>(sp => new ClassLibraryOracleExecutor(() => ResolveConnectionString(sp)));
-            services.AddScoped<IOracleExecutor>(sp => sp.GetRequiredService<ClassLibraryOracleExecutor>());
-            services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ClassLibraryOracleExecutor>());
-        }
+        // One DbSession per request: configures ClassLibrary1 (DbMgr) and owns the optional DbTrans.
+        services.AddScoped(sp => new DbSession(() => ResolveConnectionString(sp)));
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<DbSession>());
 
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<IModuleRepository, ModuleRepository>();

@@ -41,3 +41,4 @@ global using RuleSettings.Infrastructure.Repositories.SpcRuleSettings;
 global using RuleSettings.Infrastructure.Repositories.UserGroupMenuRoles;
 global using RuleSettings.Infrastructure.Repositories.UserGroupRoles;
 global using RuleSettings.Infrastructure.Security;
+global using ClassLibrary1;

@@ -1,26 +1,23 @@
 namespace RuleSettings.Infrastructure.Repositories.MenuRoles;
 
-public class MenuRoleRepository : IMenuRoleRepository
+public class MenuRoleRepository : DbRepository, IMenuRoleRepository
 {
-    private readonly IOracleExecutor _db;
-
-    public MenuRoleRepository(IOracleExecutor db)
+    public MenuRoleRepository(DbSession session) : base(session)
     {
-        _db = db;
     }
 
     public Task<List<MenuRole>> GetByRoleIdAsync(int roleId) =>
-        _db.QueryAsync("pkg_menu_role.sp_menu_role_get_by_role_id", Map, ("id_i", roleId));
+        QueryAsync("pkg_menu_role.sp_menu_role_get_by_role_id", Map, new DbParInt32("id_i", roleId));
 
     public Task<List<MenuRole>> GetByMenuItemIdAsync(int menuItemId) =>
-        _db.QueryAsync("pkg_menu_role.sp_menu_role_get_by_menu_id", Map, ("id_i", menuItemId));
+        QueryAsync("pkg_menu_role.sp_menu_role_get_by_menu_id", Map, new DbParInt32("id_i", menuItemId));
 
     public Task AddAsync(MenuRole menuRole) =>
-        _db.ExecuteAsync("pkg_menu_role.sp_menu_role_add", ("role_Id_i", menuRole.RoleId),
-            ("menuItemId_i", menuRole.MenuItemId), ("createby_i", menuRole.CreateBy));
+        ExecuteAsync("pkg_menu_role.sp_menu_role_add", new DbParInt32("role_Id_i", menuRole.RoleId),
+            new DbParInt32("menuItemId_i", menuRole.MenuItemId), new DbParVarChar2("createby_i", menuRole.CreateBy));
 
     public Task DeleteByRoleIdAsync(int roleId, string deleteBy) =>
-        _db.ExecuteAsync("pkg_menu_role.sp_menu_role_delete_by_role_id", ("id_i", roleId), ("deleteby_i", deleteBy));
+        ExecuteAsync("pkg_menu_role.sp_menu_role_delete_by_role_id", new DbParInt32("id_i", roleId), new DbParVarChar2("deleteby_i", deleteBy));
 
     private static MenuRole Map(DbRow row) => row.Audit(new MenuRole
     {
