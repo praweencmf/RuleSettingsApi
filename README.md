@@ -71,6 +71,12 @@ dotnet run --project src\RuleSettings.Api    # http://localhost:5266/swagger
 
 In Swagger: call `POST /api/auth/login`, click **Authorize**, paste the token.
 
+## Data access: ClassLibrary1
+
+Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 8 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. `ClassLibraryOracleExecutor` (implements `IOracleExecutor`/`IUnitOfWork`) uses its `DbMgr`/`DbTrans`/`DbPar*` and is the **default** (`Database:Provider` = `ClassLibrary`). Set `Database:Provider=Native` to use the plain Oracle.ManagedDataAccess executor instead. Logging stays on Serilog.
+
+Linux: the library's only Windows-only code (`WindowsIdentity`, AD `AccountManagement`) is not on the DbMgr path, and `System.DirectoryServices.AccountManagement` is not copied to the publish output. A `linux-x64` self-contained publish was run under WSL2 Ubuntu against Q3: `/health` Healthy and login 41965 returned a JWT. Not tested in Docker.
+
 ## Access control
 
 All controllers require a JWT and a per-page policy named after the menu key (exact match against the token's `menu` claims, derived from each menu item's `PageUrl` file name). Login and `/health` are anonymous. Claims: `sub`, `group`, `role`, `menu`.
