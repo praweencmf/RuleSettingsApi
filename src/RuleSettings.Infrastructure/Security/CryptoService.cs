@@ -39,9 +39,10 @@ public sealed class CryptoService : ICryptoService
 
     public string Decrypt(string cipherText)
     {
+        var key = _key.Value;
         var data = Convert.FromBase64String(cipherText);
         using var aes = Aes.Create();
-        aes.Key = _key.Value;
+        aes.Key = key;
         return Encoding.UTF8.GetString(aes.DecryptCbc(data.AsSpan(16), data.AsSpan(0, 16)));
     }
 }
