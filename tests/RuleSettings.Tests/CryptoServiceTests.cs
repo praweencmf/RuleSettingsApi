@@ -21,7 +21,29 @@ public class CryptoServiceTests
     }
 
     [Fact]
-    public void MissingKey_Throws() => Assert.Throws<InvalidOperationException>(() => new CryptoService((string?)null));
+    public void MissingKey_ThrowsOnlyWhenUsed()
+    {
+        var crypto = new CryptoService((string?)null);
+
+        Assert.Throws<InvalidOperationException>(() => crypto.Encrypt("x"));
+    }
+
+    [Fact]
+    public void ConnectionString_PlainPasswordWorksWithoutKey()
+    {
+        var cs = "User Id=U;Password=plain;Data Source=x";
+
+        Assert.Equal(cs, ConnectionStringResolver.Resolve(cs, new CryptoService((string?)null)));
+    }
+
+    [Fact]
+    public void ConnectionString_EncPasswordWithoutKey_GivesClearError()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ConnectionStringResolver.Resolve("Password=ENC:abc;", new CryptoService((string?)null)));
+
+        Assert.Contains("RULESETTINGS_CRYPTO_KEY", ex.Message);
+    }
 
     [Fact]
     public void ConnectionString_EncPasswordIsDecrypted()

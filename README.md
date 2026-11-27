@@ -131,7 +131,7 @@ Prerequisites on the server: [.NET 8 Hosting Bundle](https://dotnet.microsoft.co
 4. Configuration (user-secrets do not exist on the server). Set as environment variables on the app pool or in `web.config` under `<aspNetCore>` -> `<environmentVariables>` (restrict the file's ACL; never commit it):
    - `ConnectionStrings__Default` - Oracle connection string (plain password, or `Password=ENC:<value>` together with the crypto key)
    - `Jwt__Secret` - random string, 32+ characters
-   - `RULESETTINGS_CRYPTO_KEY` - only needed when using an `ENC:` password
+   - `RULESETTINGS_CRYPTO_KEY` - only needed (and only checked) when the connection string uses `Password=ENC:...`; not required for a plain password
    - `ASPNETCORE_ENVIRONMENT` - `Production` (default on servers)
    - `Swagger__Enabled` - `true`/`false` (default `true`); set `false` to hide Swagger in production
 5. Test: `http://<server>/health` returns `Healthy`; `http://<server>/swagger` (if enabled); `POST /api/auth/login`. If the site fails to start, enable stdout logging or check Event Viewer (Application log).

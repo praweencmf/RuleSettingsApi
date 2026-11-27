@@ -9,25 +9,29 @@ public sealed class CryptoService : ICryptoService
 {
     public const string KeySetting = "RULESETTINGS_CRYPTO_KEY";
 
-    private readonly byte[] _key;
+    private readonly Lazy<byte[]> _key;
 
     public CryptoService(IConfiguration configuration)
         : this(configuration[KeySetting]) { }
 
     public CryptoService(string? secret)
     {
-        if (string.IsNullOrWhiteSpace(secret))
+        // Key is only required once something is actually encrypted/decrypted (ENC: values).
+        _key = new Lazy<byte[]>(() =>
         {
-            throw new InvalidOperationException($"{KeySetting} is not configured (environment variable or user-secrets).");
-        }
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                throw new InvalidOperationException($"{KeySetting} is not configured (required to use an ENC: value; environment variable or user-secrets).");
+            }
 
-        _key = SHA256.HashData(Encoding.UTF8.GetBytes(secret));
+            return SHA256.HashData(Encoding.UTF8.GetBytes(secret));
+        });
     }
 
     public string Encrypt(string plainText)
     {
         using var aes = Aes.Create();
-        aes.Key = _key;
+        aes.Key = _key.Value;
         aes.GenerateIV();
         var cipher = aes.EncryptCbc(Encoding.UTF8.GetBytes(plainText), aes.IV);
         return Convert.ToBase64String(aes.IV.Concat(cipher).ToArray());
@@ -37,7 +41,7 @@ public sealed class CryptoService : ICryptoService
     {
         var data = Convert.FromBase64String(cipherText);
         using var aes = Aes.Create();
-        aes.Key = _key;
+        aes.Key = _key.Value;
         return Encoding.UTF8.GetString(aes.DecryptCbc(data.AsSpan(16), data.AsSpan(0, 16)));
     }
 }
