@@ -1,6 +1,6 @@
 using AutoMapper;
 using Microsoft.Extensions.Logging.Abstractions;
-using RuleSettings.Application.Features.Modules.Mapping;
+using RuleSettings.Application.Mapping;
 
 namespace RuleSettings.Tests;
 

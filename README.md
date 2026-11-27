@@ -4,16 +4,18 @@
 
 ```
 src/RuleSettings.Domain          Entities/                      one file per entity
-src/RuleSettings.Application     Common/{Abstractions,Dtos,Exceptions,Mapping}
-                                 Features/<Feature>/{Dtos,Interfaces,Services,Mapping}
-                                   (service + repository interfaces, services, DTOs, one AutoMapper profile per feature)
+src/RuleSettings.Application     Interfaces/  service + repository interfaces (IModuleService, IModuleRepository, ...)
+                                 Services/    business logic (ModuleService, ...)
+                                 Dtos/        request/response DTOs (ModuleRequest, ModuleResponse, ...)
+                                 Mapping/     AutoMapper profiles (ModulesProfile, ...)
+                                 Common/      exceptions, messages, menu keys, guards
 src/RuleSettings.Infrastructure  Data/ (DbSession, DbRepository over ClassLibrary1), Security/ (crypto, JWT),
-                                 Repositories/<Feature>/ (Oracle repositories)
+                                 Repositories/ (flat, one Oracle repository per file)
 src/RuleSettings.Api             Controllers/ (one per file), Middleware/, Security/ (policies), Program.cs
 tests/RuleSettings.Tests         one test class per file
 ```
 
-Features: Auth, Modules, MenuItems, Roles, UserGroupRoles, MenuRoles, UserGroupMenuRoles, SpcRuleSettings, SpcLookups. One type per file; file name = type name; namespaces match folders. `/health` is a health-check endpoint (no controller).
+To add a controller: add an interface, service, DTOs, profile (and repository) to the flat folders above, no new folders. One type per file; file name = type name; namespaces match folders. `/health` is a health-check endpoint (no controller).
 
 Dependencies point inward (Api -> Application/Infrastructure -> Domain); everything is wired through DI interfaces.
 
@@ -73,7 +75,7 @@ In Swagger: call `POST /api/auth/login`, click **Authorize**, paste the token.
 
 ## Data access: ClassLibrary1
 
-Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 8 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. Every repository derives from `Data\DbRepository` and calls `DbMgr.ExecProc` / `DbMgr.ExecProcRetDataView` literally in its own methods, exactly like the legacy DAL (e.g. `DbMgr.ExecProc("PKG_USER_LOG_IN.sp_validate_user_login", pars)` in `Repositories\Auth\AuthRepository.cs`; `DbTrans` is used inside a unit of work). DB errors are translated to 409/500 centrally in the exception middleware with `DbParInt32` / `DbParVarChar2` parameters (see e.g. `Repositories\Modules\ModuleRepository.cs`), the same PL/SQL packages as the legacy DAL. `Data\DbSession` configures `DbMgr` and owns the transaction. There is no inline SQL apart from sequence `NEXTVAL` (also via `DbMgr`). Logging stays on Serilog.
+Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 8 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. Every repository derives from `Data\DbRepository` and calls `DbMgr.ExecProc` / `DbMgr.ExecProcRetDataView` literally in its own methods, exactly like the legacy DAL (e.g. `DbMgr.ExecProc("PKG_USER_LOG_IN.sp_validate_user_login", pars)` in `Repositories\AuthRepository.cs`; `DbTrans` is used inside a unit of work). DB errors are translated to 409/500 centrally in the exception middleware with `DbParInt32` / `DbParVarChar2` parameters (see e.g. `Repositories\ModuleRepository.cs`), the same PL/SQL packages as the legacy DAL. `Data\DbSession` configures `DbMgr` and owns the transaction. There is no inline SQL apart from sequence `NEXTVAL` (also via `DbMgr`). Logging stays on Serilog.
 
 Linux: the library's only Windows-only code (`WindowsIdentity`, AD `AccountManagement`) is not on the DbMgr path, and `System.DirectoryServices.AccountManagement` is not copied to the publish output. A `linux-x64` self-contained publish was run under WSL2 Ubuntu against Q3: `/health` Healthy and login 41965 returned a JWT. Not tested in Docker.
 
