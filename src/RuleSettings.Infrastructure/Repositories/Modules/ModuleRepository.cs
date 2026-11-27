@@ -6,25 +6,57 @@ public class ModuleRepository : DbRepository, IModuleRepository
     {
     }
 
-    public Task<List<Module>> GetAllAsync() => ExecProcRetDataViewAsync("pkg_modules.sp_modules_get", Map);
+    public Task<List<Module>> GetAllAsync() =>
+        Task.FromResult(ToList(DbMgr.ExecProcRetDataView("pkg_modules.sp_modules_get"), Map));
 
-    public async Task<Module?> GetByIdAsync(int id) =>
-        (await ExecProcRetDataViewAsync("pkg_modules.sp_modules_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
+    public Task<Module?> GetByIdAsync(int id)
+    {
+        DbPar dbpar = new DbParInt32("id_i", id);
+        var dv = DbMgr.ExecProcRetDataView("pkg_modules.sp_modules_get_by_id", dbpar);
+        return Task.FromResult(ToList(dv, Map).FirstOrDefault());
+    }
 
-    public Task<List<Module>> GetByNameAsync(string name) =>
-        ExecProcRetDataViewAsync("pkg_modules.sp_modules_get_by_name", Map, new DbParVarChar2("name_i", name));
+    public Task<List<Module>> GetByNameAsync(string name)
+    {
+        DbPar dbpar = new DbParVarChar2("name_i", name);
+        return Task.FromResult(ToList(DbMgr.ExecProcRetDataView("pkg_modules.sp_modules_get_by_name", dbpar), Map));
+    }
 
-    public Task AddAsync(Module module) =>
-        ExecProcAsync("pkg_modules.sp_modules_add", new DbParVarChar2("name_i", module.Name), new DbParInt32("sequenceNumber_i", module.SequenceNumber),
-            new DbParVarChar2("pageUrl_i", module.PageUrl), new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery), new DbParVarChar2("createby_i", module.CreateBy));
+    public Task AddAsync(Module module)
+    {
+        var pars = new List<DbPar>
+        {
+            new DbParVarChar2("name_i", module.Name),
+            new DbParInt32("sequenceNumber_i", module.SequenceNumber),
+            new DbParVarChar2("pageUrl_i", module.PageUrl),
+            new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery),
+            new DbParVarChar2("createby_i", module.CreateBy)
+        };
+        DbMgr.ExecProc("pkg_modules.sp_modules_add", pars);
+        return Task.CompletedTask;
+    }
 
-    public Task UpdateAsync(Module module) =>
-        ExecProcAsync("pkg_modules.sp_modules_edit", new DbParInt32("id_i", module.Id), new DbParVarChar2("name_i", module.Name),
-            new DbParInt32("sequenceNumber_i", module.SequenceNumber), new DbParVarChar2("pageUrl_i", module.PageUrl),
-            new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery), new DbParVarChar2("updateBy_i", module.UpdateBy));
+    public Task UpdateAsync(Module module)
+    {
+        var pars = new List<DbPar>
+        {
+            new DbParInt32("id_i", module.Id),
+            new DbParVarChar2("name_i", module.Name),
+            new DbParInt32("sequenceNumber_i", module.SequenceNumber),
+            new DbParVarChar2("pageUrl_i", module.PageUrl),
+            new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery),
+            new DbParVarChar2("updateBy_i", module.UpdateBy)
+        };
+        DbMgr.ExecProc("pkg_modules.sp_modules_edit", pars);
+        return Task.CompletedTask;
+    }
 
-    public Task DeleteAsync(int id, string deleteBy) =>
-        ExecProcAsync("pkg_modules.sp_modules_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy));
+    public Task DeleteAsync(int id, string deleteBy)
+    {
+        var pars = new List<DbPar> { new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy) };
+        DbMgr.ExecProc("pkg_modules.sp_modules_delete", pars);
+        return Task.CompletedTask;
+    }
 
     private static Module Map(DbRow row) => row.Audit(new Module
     {

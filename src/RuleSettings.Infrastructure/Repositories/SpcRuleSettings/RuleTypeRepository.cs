@@ -7,10 +7,10 @@ public class RuleTypeRepository : DbRepository, IRuleTypeRepository
     }
 
     public Task<List<RuleType>> GetAllAsync() =>
-        ExecProcRetDataViewAsync("PKG_RTT_RULE_TYPES.sp_rule_types_get", row => row.Audit(new RuleType
+        Task.FromResult(ToList(DbMgr.ExecProcRetDataView("PKG_RTT_RULE_TYPES.sp_rule_types_get"), row => row.Audit(new RuleType
         {
             Id = row.Get<int>("SRT_ID"),
             Name = row.Get<string>("SRT_NAME") ?? string.Empty,
             Unit = row.Get<string>("SRT_UNIT")
-        }));
+        })));
 }

@@ -7,21 +7,34 @@ public class AuthRepository : DbRepository, IAuthRepository
     }
 
     // sp_validate_user_login raises ORA-20000..20999 for rejected credentials.
-    public async Task ValidateLoginAsync(string userId, string password, string terminal, string appName, string appVersion)
+    public Task ValidateLoginAsync(string userId, string password, string terminal, string appName, string appVersion)
     {
+        var pars = new List<DbPar>
+        {
+            new DbParVarChar2("userId_i", userId),
+            new DbParVarChar2("password_i", password),
+            new DbParVarChar2("terminal_i", terminal),
+            new DbParVarChar2("appname_i", appName),
+            new DbParVarChar2("appversion_i", appVersion)
+        };
+
         try
         {
-            await ExecProcAsync("PKG_USER_LOG_IN.sp_validate_user_login", new DbParVarChar2("userId_i", userId), new DbParVarChar2("password_i", password),
-                new DbParVarChar2("terminal_i", terminal), new DbParVarChar2("appname_i", appName), new DbParVarChar2("appversion_i", appVersion));
+            DbMgr.ExecProc("PKG_USER_LOG_IN.sp_validate_user_login", pars);
         }
-        catch (DatabaseException ex) when (ex.ErrorNumber is >= 20000 and <= 20999)
+        catch (Exception ex) when (DbErrors.Translate(ex) is DatabaseException { ErrorNumber: >= 20000 and <= 20999 } db)
         {
-            throw new UnauthorizedException(ex.Message);
+            throw new UnauthorizedException(db.Message);
         }
+
+        return Task.CompletedTask;
     }
 
-    public Task<List<UserGroupLogin>> GetUserGroupsAsync(string userId) =>
-        ExecProcRetDataViewAsync("PKG_USER_LOG_IN.sp_get_user_group_by_fac",
-            row => new UserGroupLogin(row.Get<string>("SUS_NAME") ?? userId, row.Get<string>("SGR_NAME") ?? string.Empty),
-            new DbParVarChar2("userId_i", userId));
+    public Task<List<UserGroupLogin>> GetUserGroupsAsync(string userId)
+    {
+        DbPar dbpar = new DbParVarChar2("userId_i", userId);
+        var dv = DbMgr.ExecProcRetDataView("PKG_USER_LOG_IN.sp_get_user_group_by_fac", dbpar);
+        return Task.FromResult(ToList(dv, row =>
+            new UserGroupLogin(row.Get<string>("SUS_NAME") ?? userId, row.Get<string>("SGR_NAME") ?? string.Empty)));
+    }
 }

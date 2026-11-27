@@ -3,7 +3,7 @@ using Oracle.ManagedDataAccess.Client;
 namespace RuleSettings.Infrastructure.Data;
 
 // Maps ClassLibrary1 / Oracle failures to application exceptions.
-internal static class DbErrors
+public static class DbErrors
 {
     public static Exception Translate(Exception ex)
     {
