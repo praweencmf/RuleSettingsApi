@@ -117,3 +117,6 @@ Verified here (no Oracle access): `dotnet build` (0 warnings/errors), `dotnet te
 4. SPC create/update/delete (sequences `SEQ_S_RULE_MASTER_ID`, `SEQ_S_RULE_GROUP_ID`, `SEQ_S_RULE_DEFINITION_ID`, transaction rollback, duplicate-product check).
 5. `Oracle.ManagedDataAccess.Core` compatibility with the Q DB, and the `RTT_ADMIN` schema for the module-delete check.
 6. Token claims / policy access for a real user.
+
+
+**Refreshing ClassLibrary1:** `Libraries\ClassLibrary1.dll` is copied from the .NET 8 project `C:\Users\adminpen.pku\Desktop\pts\net8+\ClassLibrary1\bin\Release\net8.0\ClassLibrary1.dll` (never from the old app's Libraries folder). After rebuilding that project (`dotnet build -c Release`), copy the DLL over `Libraries\ClassLibrary1.dll`.
