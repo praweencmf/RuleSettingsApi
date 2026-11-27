@@ -73,8 +73,12 @@ if (encryptIndex >= 0)
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging();
-app.UseSwagger();
-app.UseSwaggerUI(o => o.EnablePersistAuthorization());
+if (app.Configuration.GetValue("Swagger:Enabled", true))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(o => o.EnablePersistAuthorization());
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

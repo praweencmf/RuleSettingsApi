@@ -120,3 +120,21 @@ Verified here (no Oracle access): `dotnet build` (0 warnings/errors), `dotnet te
 
 
 **Refreshing ClassLibrary1:** `Libraries\ClassLibrary1.dll` is copied from the .NET 8 project `C:\Users\adminpen.pku\Desktop\pts\net8+\ClassLibrary1\bin\Release\net8.0\ClassLibrary1.dll` (never from the old app's Libraries folder). After rebuilding that project (`dotnet build -c Release`), copy the DLL over `Libraries\ClassLibrary1.dll`.
+
+## Hosting in IIS
+
+Prerequisites on the server: [.NET 8 Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/8.0) (install, then `iisreset`), IIS with the ASP.NET Core Module V2, and network access from the server to the Oracle DB (host/port 1521).
+
+1. Publish (framework-dependent): `dotnet publish src\RuleSettings.Api -c Release -r win-x64 --self-contained false -o C:\inetpub\RuleSettingsApi`. The output contains `web.config` (AspNetCoreModuleV2, in-process), `ClassLibrary1.dll`, `Oracle.ManagedDataAccess.dll`.
+2. IIS: create an application pool with **.NET CLR version = No Managed Code**, then a site/application pointing at the publish folder using that pool.
+3. Permissions: grant the app pool identity (`IIS AppPool\<PoolName>`) **Read & Execute** on the folder; **Modify** only on `logs\` if you enable stdout logging (`stdoutLogEnabled="true"` in `web.config`, create the `logs` folder).
+4. Configuration (user-secrets do not exist on the server). Set as environment variables on the app pool or in `web.config` under `<aspNetCore>` -> `<environmentVariables>` (restrict the file's ACL; never commit it):
+   - `ConnectionStrings__Default` - Oracle connection string (plain password, or `Password=ENC:<value>` together with the crypto key)
+   - `Jwt__Secret` - random string, 32+ characters
+   - `RULESETTINGS_CRYPTO_KEY` - only needed when using an `ENC:` password
+   - `ASPNETCORE_ENVIRONMENT` - `Production` (default on servers)
+   - `Swagger__Enabled` - `true`/`false` (default `true`); set `false` to hide Swagger in production
+5. Test: `http://<server>/health` returns `Healthy`; `http://<server>/swagger` (if enabled); `POST /api/auth/login`. If the site fails to start, enable stdout logging or check Event Viewer (Application log).
+6. CORS: not configured yet; when the Angular UI is hosted on a different origin, add `AddCors`/`UseCors` with that origin.
+
+Verified: the published win-x64 output was run directly (`RuleSettings.Api.exe`, Production, config via environment variables) against Q3: `/health` 200, login 41965/TEST returned a JWT, Swagger JSON 200. IIS itself was not tested.
