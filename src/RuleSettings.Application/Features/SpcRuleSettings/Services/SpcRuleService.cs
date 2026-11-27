@@ -186,8 +186,8 @@ public class SpcRuleService : ISpcRuleService
             usedProducts = usedProducts.Except(own).ToList();
         }
 
-        var requested = request.Products.Concat(isReference ? new[] { request.Product! } : Array.Empty<string>()).Distinct();
-        var conflicts = usedProducts.Intersect(requested).ToList();
+        // Same as the legacy page: only the Products list is checked (SPC_REFERENCE sends it empty).
+        var conflicts = usedProducts.Intersect(request.Products).ToList();
         if (conflicts.Count > 0)
         {
             throw new DuplicateException($"Selected product(s) {string.Join(",", conflicts)} already exists in other Rules.");
