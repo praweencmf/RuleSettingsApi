@@ -6,25 +6,25 @@ public class ModuleRepository : DbRepository, IModuleRepository
     {
     }
 
-    public Task<List<Module>> GetAllAsync() => QueryAsync("pkg_modules.sp_modules_get", Map);
+    public Task<List<Module>> GetAllAsync() => ExecProcRetDataViewAsync("pkg_modules.sp_modules_get", Map);
 
     public async Task<Module?> GetByIdAsync(int id) =>
-        (await QueryAsync("pkg_modules.sp_modules_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
+        (await ExecProcRetDataViewAsync("pkg_modules.sp_modules_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
 
     public Task<List<Module>> GetByNameAsync(string name) =>
-        QueryAsync("pkg_modules.sp_modules_get_by_name", Map, new DbParVarChar2("name_i", name));
+        ExecProcRetDataViewAsync("pkg_modules.sp_modules_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     public Task AddAsync(Module module) =>
-        ExecuteAsync("pkg_modules.sp_modules_add", new DbParVarChar2("name_i", module.Name), new DbParInt32("sequenceNumber_i", module.SequenceNumber),
+        ExecProcAsync("pkg_modules.sp_modules_add", new DbParVarChar2("name_i", module.Name), new DbParInt32("sequenceNumber_i", module.SequenceNumber),
             new DbParVarChar2("pageUrl_i", module.PageUrl), new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery), new DbParVarChar2("createby_i", module.CreateBy));
 
     public Task UpdateAsync(Module module) =>
-        ExecuteAsync("pkg_modules.sp_modules_edit", new DbParInt32("id_i", module.Id), new DbParVarChar2("name_i", module.Name),
+        ExecProcAsync("pkg_modules.sp_modules_edit", new DbParInt32("id_i", module.Id), new DbParVarChar2("name_i", module.Name),
             new DbParInt32("sequenceNumber_i", module.SequenceNumber), new DbParVarChar2("pageUrl_i", module.PageUrl),
             new DbParVarChar2("menuTableQuery_i", module.MenuTableQuery), new DbParVarChar2("updateBy_i", module.UpdateBy));
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        ExecuteAsync("pkg_modules.sp_modules_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy));
+        ExecProcAsync("pkg_modules.sp_modules_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy));
 
     private static Module Map(DbRow row) => row.Audit(new Module
     {

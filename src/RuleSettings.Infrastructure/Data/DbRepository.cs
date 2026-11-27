@@ -3,6 +3,8 @@ using System.Data;
 
 namespace RuleSettings.Infrastructure.Data;
 
+// ExecProcAsync = DbMgr.ExecProc (DbTrans.ExecProcWithParameters inside a transaction);
+// ExecProcRetDataViewAsync = DbMgr.ExecProcRetDataView; NextValAsync = DbMgr.ExecQueryRetDataView.
 // Base for repositories: calls the same PL/SQL packages as the legacy DAL through ClassLibrary1
 // (DbMgr / DbTrans with DbParInt32 / DbParVarChar2 parameters). The library is synchronous.
 public abstract class DbRepository
@@ -14,7 +16,7 @@ public abstract class DbRepository
         _session = session;
     }
 
-    protected Task ExecuteAsync(string procedure, params DbPar[] parameters)
+    protected Task ExecProcAsync(string procedure, params DbPar[] parameters)
     {
         _session.EnsureConfigured();
         try
@@ -38,7 +40,7 @@ public abstract class DbRepository
     }
 
     // The procedure's ref cursor "p_RecordSet" is added by DbMgr.
-    protected Task<List<T>> QueryAsync<T>(string procedure, Func<DbRow, T> map, params DbPar[] parameters)
+    protected Task<List<T>> ExecProcRetDataViewAsync<T>(string procedure, Func<DbRow, T> map, params DbPar[] parameters)
     {
         _session.EnsureConfigured();
         try

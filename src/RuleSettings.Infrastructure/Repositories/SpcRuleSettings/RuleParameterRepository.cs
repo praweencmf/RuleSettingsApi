@@ -6,10 +6,10 @@ public class RuleParameterRepository : DbRepository, IRuleParameterRepository
     {
     }
 
-    public Task<List<RuleParameter>> GetAllAsync() => QueryAsync("PKG_RULE_PARAMETERS.sp_rule_parameters_get", Map);
+    public Task<List<RuleParameter>> GetAllAsync() => ExecProcRetDataViewAsync("PKG_RULE_PARAMETERS.sp_rule_parameters_get", Map);
 
     public Task<List<RuleParameter>> GetByNameAsync(string name) =>
-        QueryAsync("PKG_RULE_PARAMETERS.sp_rule_params_get_by_name", Map, new DbParVarChar2("name_i", name));
+        ExecProcRetDataViewAsync("PKG_RULE_PARAMETERS.sp_rule_params_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     private static RuleParameter Map(DbRow row) => row.Audit(new RuleParameter
     {

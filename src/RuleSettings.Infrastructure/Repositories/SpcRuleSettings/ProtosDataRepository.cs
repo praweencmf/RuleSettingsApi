@@ -7,14 +7,14 @@ public class ProtosDataRepository : DbRepository, IProtosDataRepository
     }
 
     public Task<List<ProtosData>> GetFacilityProdLevelsAsync() =>
-        QueryAsync("pkg_protos_data.get_facility_prodlevel_info", row => new ProtosData
+        ExecProcRetDataViewAsync("pkg_protos_data.get_facility_prodlevel_info", row => new ProtosData
         {
             Facility = row.Get<string>("cfa_facility"),
             ProdLevel = row.Get<string>("cpl_name")
         });
 
     public Task<List<ProtosData>> GetProductsAsync(string facility, string prodLevel) =>
-        QueryAsync("pkg_protos_data.get_products_info", row => new ProtosData
+        ExecProcRetDataViewAsync("pkg_protos_data.get_products_info", row => new ProtosData
         {
             Facility = row.Get<string>("cfa_facility"),
             ProdLevel = row.Get<string>("cpl_name"),

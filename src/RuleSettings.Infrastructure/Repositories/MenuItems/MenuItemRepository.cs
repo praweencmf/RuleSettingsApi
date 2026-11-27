@@ -6,29 +6,29 @@ public class MenuItemRepository : DbRepository, IMenuItemRepository
     {
     }
 
-    public Task<List<MenuItem>> GetAllAsync() => QueryAsync("pkg_menu_items.sp_menu_items_get", Map);
+    public Task<List<MenuItem>> GetAllAsync() => ExecProcRetDataViewAsync("pkg_menu_items.sp_menu_items_get", Map);
 
     public async Task<MenuItem?> GetByIdAsync(int id) =>
-        (await QueryAsync("pkg_menu_items.sp_menu_items_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
+        (await ExecProcRetDataViewAsync("pkg_menu_items.sp_menu_items_get_by_id", Map, new DbParInt32("id_i", id))).FirstOrDefault();
 
     public Task<List<MenuItem>> GetByNameAsync(string name) =>
-        QueryAsync("pkg_menu_items.sp_menu_items_get_by_name", Map, new DbParVarChar2("name_i", name));
+        ExecProcRetDataViewAsync("pkg_menu_items.sp_menu_items_get_by_name", Map, new DbParVarChar2("name_i", name));
 
     // Replaces the legacy raw-SQL "special" query (SMI_MODULE_ID = id AND SMI_DELETEBY IS NULL).
     public async Task<List<MenuItem>> GetActiveByModuleIdAsync(int moduleId) =>
         (await GetAllAsync()).Where(m => m.ModuleId == moduleId && !m.IsDeleted).ToList();
 
     public Task AddAsync(MenuItem menuItem) =>
-        ExecuteAsync("pkg_menu_items.sp_menu_items_add", new DbParVarChar2("name_i", menuItem.Name), new DbParInt32("sequenceNumber_i", menuItem.SequenceNumber),
+        ExecProcAsync("pkg_menu_items.sp_menu_items_add", new DbParVarChar2("name_i", menuItem.Name), new DbParInt32("sequenceNumber_i", menuItem.SequenceNumber),
             new DbParInt32("module_i", menuItem.ModuleId), new DbParVarChar2("pageUrl_i", menuItem.PageUrl), new DbParVarChar2("createby_i", menuItem.CreateBy));
 
     public Task UpdateAsync(MenuItem menuItem) =>
-        ExecuteAsync("pkg_menu_items.sp_menu_items_edit", new DbParInt32("id_i", menuItem.Id), new DbParVarChar2("name_i", menuItem.Name),
+        ExecProcAsync("pkg_menu_items.sp_menu_items_edit", new DbParInt32("id_i", menuItem.Id), new DbParVarChar2("name_i", menuItem.Name),
             new DbParInt32("sequenceNumber_i", menuItem.SequenceNumber), new DbParInt32("module_i", menuItem.ModuleId),
             new DbParVarChar2("pageUrl_i", menuItem.PageUrl), new DbParVarChar2("updateBy_i", menuItem.UpdateBy));
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        ExecuteAsync("pkg_menu_items.sp_menu_items_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy));
+        ExecProcAsync("pkg_menu_items.sp_menu_items_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy));
 
     private static MenuItem Map(DbRow row) => row.Audit(new MenuItem
     {

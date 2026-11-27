@@ -6,24 +6,24 @@ public class RuleDefinitionRepository : DbRepository, IRuleDefinitionRepository
     {
     }
 
-    public Task<List<RuleDefinition>> GetAllAsync() => QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get", Map);
+    public Task<List<RuleDefinition>> GetAllAsync() => ExecProcRetDataViewAsync("PKG_RULE_DEFINITION.sp_rule_def_get", Map);
 
     public Task<List<RuleDefinition>> GetByGroupIdAsync(int groupId) =>
-        QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_groupId", Map, new DbParInt32("groupId_i", groupId));
+        ExecProcRetDataViewAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_groupId", Map, new DbParInt32("groupId_i", groupId));
 
     public Task<List<RuleDefinition>> GetByParameterIdAsync(int parameterId) =>
-        QueryAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_paramid", Map, new DbParInt32("paramId_i", parameterId));
+        ExecProcRetDataViewAsync("PKG_RULE_DEFINITION.sp_rule_def_get_by_paramid", Map, new DbParInt32("paramId_i", parameterId));
 
     public async Task<int> AddAsync(RuleDefinition definition)
     {
         var id = await NextValAsync("SEQ_S_RULE_DEFINITION_ID");
-        await ExecuteAsync("PKG_RULE_DEFINITION.sp_rule_def_add", new DbParInt32("id_i", id), new DbParInt32("groupId_i", definition.GroupId),
+        await ExecProcAsync("PKG_RULE_DEFINITION.sp_rule_def_add", new DbParInt32("id_i", id), new DbParInt32("groupId_i", definition.GroupId),
             new DbParInt32("paramId_i", definition.ParameterId), new DbParVarChar2("paramValue_i", definition.Value), new DbParVarChar2("createBy_i", definition.CreateBy));
         return id;
     }
 
     public Task DeleteAsync(int id, string deleteBy) =>
-        ExecuteAsync("PKG_RULE_DEFINITION.sp_rule_def_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy));
+        ExecProcAsync("PKG_RULE_DEFINITION.sp_rule_def_delete", new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy));
 
     private static RuleDefinition Map(DbRow row) => row.Audit(new RuleDefinition
     {
