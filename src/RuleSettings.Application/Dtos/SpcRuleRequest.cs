@@ -11,8 +11,8 @@ public class SpcRuleRequest
 
     [Required] public string Facility { get; set; } = string.Empty;
     [Required] public string ProdLevel { get; set; } = string.Empty;
-    public int CheckFreq { get; set; }
-    public string? Criteria { get; set; }
+    [Required, Range(0, 99)] public required int CheckFreq { get; set; }
+    [Required, RegularExpression("^(AND|OR)$")] public string? Criteria { get; set; }
 
     // SPC_GROUP: one rule group per product.
     public List<string> Products { get; set; } = new();

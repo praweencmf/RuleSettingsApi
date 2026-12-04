@@ -1,6 +1,6 @@
 # RuleSettings API
 
-.NET 8 Web API migrated from the legacy WebForms *Rule-based Control* app. Same Oracle PL/SQL packages, same behaviour; API only (UI comes later).
+.NET 10 Web API migrated from the legacy WebForms *Rule-based Control* app. Same Oracle PL/SQL packages, same behaviour; API only (UI comes later).
 
 ```
 src/RuleSettings.Domain          Entities/                      one file per entity
@@ -28,6 +28,7 @@ Dependencies point inward (Api -> Application/Infrastructure -> Domain); everyth
 | `Jwt:Secret` (`Jwt__Secret`) | env var / user-secrets | >= 32 chars; never committed |
 | `Login:AppName` / `Login:AppVersion` / `Login:Terminal` | appsettings (optional) | passed to `sp_validate_user_login`; defaults `RuleSettingsApp` / empty (as the legacy app) / machine name |
 | `Jwt:Issuer/Audience/ExpiryMinutes` | `appsettings.json` | token lifetime 30 min |
+| `RateLimiting:Login:PermitLimit` / `RateLimiting:Login:WindowSeconds` | appsettings or `RateLimiting__Login__PermitLimit` / `RateLimiting__Login__WindowSeconds` | positive integers; defaults: 5 requests per client IP per 60 seconds |
 
 Development with user-secrets:
 
@@ -43,9 +44,21 @@ For local testing with a plain DB password, keep it out of git by putting the wh
 dotnet user-secrets set "ConnectionStrings:Default" "Data Source=...;User Id=RTT_ADMIN;Password=<plain>;" --project src\RuleSettings.Api
 ```
 
-`Jwt:Secret` is validated at startup: the app refuses to start with a clear message if it is missing or shorter than 32 characters (without it every login would fail with a 500). Unhandled 500s are logged with the full exception, request path and `traceId` (the same `traceId` returned in the ProblemDetails).
+`Jwt:Secret` is validated at startup: the app refuses to start with a clear message if it is missing or shorter than 32 characters (without it every login would fail with a 500).
 
-Containers/CI: set the same names as environment variables (`Jwt__Secret`, `RULESETTINGS_CRYPTO_KEY`). Logs go to stdout via Serilog (configured in the `Serilog` section).
+Containers/CI: set the same names as environment variables (`Jwt__Secret`, `RULESETTINGS_CRYPTO_KEY`).
+
+### Logs
+
+API request and error entries use the referenced .NET 10 `ClassLibrary1.LogMgr` with its `Log4NetTraceListener` and log4net rolling files: `logs\rulesettings-info-YYYYMMDD.log` and `logs\rulesettings-error-YYYYMMDD.log` under the API content root. Files roll daily or at 10 MB; like the legacy configuration, old files are not automatically deleted, so arrange retention and disk monitoring. Override the directory with `Logging:Directory` or `Logging__Directory`; relative paths use the content root. For containers, mount a writable volume for persistent files.
+
+Request entries include method, route template, status, duration, trace ID and the authenticated user ID when available. Error entries record the exception type and the same trace ID as `ProblemDetails`. The application does not put request bodies, raw URLs, headers, credentials, or exception messages in these entries. Restrict access to the log directory because it contains authenticated user IDs.
+
+The middleware calls `LogMgr.Trace(LogTraceNames.Info, LogTraceType.Information, message)` (and `LogTraceNames.Error` / `LogTraceType.Error` for errors) directly. The API configures the trace sources and rolling appenders in `Program.cs`. The library also requires the log4net section in `App.config`, which is published as `RuleSettings.Api.dll.config`. ASP.NET Core framework logs continue to use Serilog on stdout.
+
+### SMTP test
+
+The legacy exception-email call was commented out, so the API does not send automatic alerts. To send one explicit test message through the referenced .NET 10 `ClassLibrary1.EMailMgr`, set `EmailTest__SmtpHost`, `EmailTest__From` and `EmailTest__To`, then run `dotnet RuleSettings.Api.dll --test-email` from the publish folder. Use a test recipient and an approved relay, or a local SMTP capture server. The library uses synchronous SMTP on port 25 and does not expose per-message TLS/authentication settings. A successful command confirms SMTP acceptance, not inbox delivery.
 
 ### Using Swagger with the JWT
 
@@ -75,9 +88,9 @@ In Swagger: call `POST /api/auth/login`, click **Authorize**, paste the token.
 
 ## Data access: ClassLibrary1
 
-Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 8 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. Every repository derives from `Data\DbRepository` and calls `DbMgr.ExecProc` / `DbMgr.ExecProcRetDataView` literally in its own methods, exactly like the legacy DAL (e.g. `DbMgr.ExecProc("PKG_USER_LOG_IN.sp_validate_user_login", pars)` in `Repositories\AuthRepository.cs`; `DbTrans` is used inside a unit of work). DB errors are translated to 409/500 centrally in the exception middleware with `DbParInt32` / `DbParVarChar2` parameters (see e.g. `Repositories\ModuleRepository.cs`), the same PL/SQL packages as the legacy DAL. `Data\DbSession` configures `DbMgr` and owns the transaction. There is no inline SQL apart from sequence `NEXTVAL` (also via `DbMgr`). Logging stays on Serilog.
+Like the legacy app (`<Reference Include="ClassLibrary1">` with HintPath `..\Libraries\ClassLibrary1.dll`), the Infrastructure project references the .NET 10 build of `ClassLibrary1` from `Libraries\ClassLibrary1.dll`. Every repository derives from `Data\DbRepository` and calls `DbMgr.ExecProc` / `DbMgr.ExecProcRetDataView` literally in its own methods, exactly like the legacy DAL (e.g. `DbMgr.ExecProc("PKG_USER_LOG_IN.sp_validate_user_login", pars)` in `Repositories\AuthRepository.cs`; `DbTrans` is used inside a unit of work). DB errors are translated to 409/500 centrally in the exception middleware with `DbParInt32` / `DbParVarChar2` parameters (see e.g. `Repositories\ModuleRepository.cs`), the same PL/SQL packages as the legacy DAL. `Data\DbSession` configures `DbMgr` and owns the transaction. There is no inline SQL apart from sequence `NEXTVAL` (also via `DbMgr`). ASP.NET Core framework logs use Serilog.
 
-Linux: the library's only Windows-only code (`WindowsIdentity`, AD `AccountManagement`) is not on the DbMgr path, and `System.DirectoryServices.AccountManagement` is not copied to the publish output. A `linux-x64` self-contained publish was run under WSL2 Ubuntu against Q3: `/health` Healthy and login 41965 returned a JWT. Not tested in Docker.
+Linux: the previous .NET 8 library was tested under WSL2 Ubuntu against Q3. The .NET 10 library and Docker deployment have not yet been verified on Linux.
 
 ## Access control
 
@@ -98,7 +111,17 @@ All controllers require a JWT and a per-page policy named after the menu key (ex
 | SPC rules (`SPCRuleSettings`) | `GET /api/spc-rules`, `/facilities`, `/products?facility&prodLevel&masterId`; `POST`; `PUT /{id}`; `DELETE /{id}` |
 | SPC lookups (`SPCRuleSettings`) | `GET /api/spc-rules/lookups/rule-types`, `rule-parameters?name`, `rule-masters?name`, `rule-groups?masterId`, `rule-definitions?groupId&parameterId` |
 
-Errors are `application/problem+json`: not found 404, duplicate 409, child records 409, invalid login 401, validation 400, others 500.
+Errors are `application/problem+json`: not found 404, duplicate 409, child records 409, invalid login 401, validation 400, login rate limit 429, others 500.
+
+SPC create/update requires a check frequency from 0 to 99 and criteria `AND` or `OR`, matching the legacy form. `SPC_GROUP` needs at least one product; `SPC_REFERENCE` needs a product and at least one series product. Although the legacy lookup lists `COUNT_LOT` and `COUNT_DAY`, its SPC save logic implements only the two SPC types, so the API rejects the count types. Create/update returns the saved rule as read back from Oracle, including its type ID and audit date. Oracle audit dates are returned without a timezone offset; clients should not assume they are UTC.
+
+Only `POST /api/auth/login` is rate-limited. Requests over the limit get `429` with a `Retry-After` header (seconds), without calling the login service. The limiter uses the connection's client IP and does not read raw forwarded headers. Behind a reverse proxy, configure trusted forwarded headers before the limiter so clients do not share the proxy's IP bucket. Limits are in memory per instance; use a shared gateway limit for multiple instances.
+
+### Temporary login email notifications
+
+The temporary email feature always sends to the two addresses hardcoded in `LoginEmailNotifier`; it does not use an enable flag or configurable recipients. It defaults to the legacy SMTP relay and `EMailMgr.ServerName` display name. `LoginEmail:SmtpHost`, `LoginEmail:FromName`, and `LoginEmail:From` can override the relay, display name, and sender address. Without a sender override, the library uses a machine-derived address. In IIS use environment names with `__` in place of `:`.
+
+One email is attempted after a successful login or rejected credentials; throttled requests and infrastructure failures do not trigger one. The email contains the user ID but no password or token. Failure to send is logged without mail error details and does not change the login response. `ClassLibrary1` sends synchronously on SMTP port 25 without per-message TLS or authentication settings; use an approved relay. Remove the temporary notification code when testing is finished.
 
 ## Deviations from the legacy app
 
@@ -109,7 +132,7 @@ Errors are `application/problem+json`: not found 404, duplicate 409, child recor
 
 ## Verification status
 
-Verified here (no Oracle access): `dotnet build` (0 warnings/errors), `dotnet test` (9 passing: crypto, connection-string decryption, AutoMapper config validity, exception middleware), app starts, `/health` 200, Swagger lists 42 operations, protected endpoint returns 401 without a token, request validation returns 400, `--encrypt` works.
+Local automated tests cover crypto, connection-string decryption, AutoMapper configuration, exception handling, request logging, and login rate limiting. Live Oracle behavior requires separate verification.
 
 **Must be verified against the Q DB** (nothing database-related has been executed):
 
@@ -121,15 +144,15 @@ Verified here (no Oracle access): `dotnet build` (0 warnings/errors), `dotnet te
 6. Token claims / policy access for a real user.
 
 
-**Refreshing ClassLibrary1:** `Libraries\ClassLibrary1.dll` is copied from the .NET 8 project `C:\Users\adminpen.pku\Desktop\pts\net8+\ClassLibrary1\bin\Release\net8.0\ClassLibrary1.dll` (never from the old app's Libraries folder). After rebuilding that project (`dotnet build -c Release`), copy the DLL over `Libraries\ClassLibrary1.dll`.
+**Refreshing ClassLibrary1:** `Libraries\ClassLibrary1.dll` is copied from the supplied .NET 10 build at `C:\Users\adminpen.pku\Downloads\Projects\RuleSettings-Migration\ClassLibrary1.dll`. Obtain a verified .NET 10 build when updating it; do not use the legacy .NET Framework DLL.
 
 ## Hosting in IIS
 
-Prerequisites on the server: [.NET 8 Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/8.0) (install, then `iisreset`), IIS with the ASP.NET Core Module V2, and network access from the server to the Oracle DB (host/port 1521).
+Prerequisites on the server: [.NET 10 Hosting Bundle](https://dotnet.microsoft.com/download/dotnet/10.0) (install, then `iisreset`), IIS with the ASP.NET Core Module V2, and network access from the server to the Oracle DB (host/port 1521).
 
 1. Publish (framework-dependent): `dotnet publish src\RuleSettings.Api -c Release -r win-x64 --self-contained false -o C:\inetpub\RuleSettingsApi`. The output contains `web.config` (AspNetCoreModuleV2, in-process), `ClassLibrary1.dll`, `Oracle.ManagedDataAccess.dll`.
 2. IIS: create an application pool with **.NET CLR version = No Managed Code**, then a site/application pointing at the publish folder using that pool.
-3. Permissions: grant the app pool identity (`IIS AppPool\<PoolName>`) **Read & Execute** on the folder; **Modify** only on `logs\` if you enable stdout logging (`stdoutLogEnabled="true"` in `web.config`, create the `logs` folder).
+3. Permissions: grant the app pool identity (`IIS AppPool\<PoolName>`) **Read & Execute** on the publish folder. Create `logs\` (or the configured log directory) and grant **Modify** only there for the rolling files. IIS stdout capture (`stdoutLogEnabled="true"` in `web.config`) is separate; enable it temporarily for startup troubleshooting.
 4. Configuration (user-secrets do not exist on the server). Set as environment variables on the app pool or in `web.config` under `<aspNetCore>` -> `<environmentVariables>` (restrict the file's ACL; never commit it):
    - `ConnectionStrings__Default` - Oracle connection string (plain password, or `Password=ENC:<value>` together with the crypto key)
    - `Jwt__Secret` - random string, 32+ characters
@@ -139,4 +162,4 @@ Prerequisites on the server: [.NET 8 Hosting Bundle](https://dotnet.microsoft.co
 5. Test: `http://<server>/health` returns `Healthy`; `http://<server>/swagger` (if enabled); `POST /api/auth/login`. If the site fails to start, enable stdout logging or check Event Viewer (Application log).
 6. CORS: not configured yet; when the Angular UI is hosted on a different origin, add `AddCors`/`UseCors` with that origin.
 
-Verified: the published win-x64 output was run directly (`RuleSettings.Api.exe`, Production, config via environment variables) against Q3: `/health` 200, login 41965/TEST returned a JWT, Swagger JSON 200. IIS itself was not tested.
+The previous .NET 8 win-x64 publish was run against Q3; the .NET 10 publish and IIS deployment still require integration verification.

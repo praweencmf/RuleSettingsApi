@@ -35,46 +35,14 @@ public class SpcRuleService : ISpcRuleService
     {
         var types = (await _types.GetAllAsync()).ToDictionary(t => t.Id, t => t.Name);
         var parameterNames = (await _parameters.GetAllAsync()).ToDictionary(p => p.Id, p => p.Name);
-        var settings = new List<SpcRuleSetting>();
+        var responses = new List<SpcRuleResponse>();
 
         foreach (var master in await _masters.GetAllAsync())
         {
-            var setting = new SpcRuleSetting
-            {
-                Id = master.Id,
-                Name = master.Name,
-                RuleTypeId = master.TypeId,
-                CheckType = types.GetValueOrDefault(master.TypeId, string.Empty),
-                UpdateBy = master.UpdateBy,
-                UpdateDate = master.UpdateDate
-            };
-
-            foreach (var group in await _groups.GetByMasterIdAsync(master.Id))
-            {
-                var values = (await _definitions.GetByGroupIdAsync(group.Id))
-                    .GroupBy(d => parameterNames.GetValueOrDefault(d.ParameterId, string.Empty))
-                    .ToDictionary(g => g.Key, g => g.First().Value);
-
-                setting.Criteria = group.Criteria;
-                setting.Facility = values.GetValueOrDefault(RuleParameterNames.Facility) ?? string.Empty;
-                setting.ProdLevel = values.GetValueOrDefault(RuleParameterNames.ProdLevel) ?? string.Empty;
-                setting.CheckFreq = int.TryParse(values.GetValueOrDefault(RuleParameterNames.CheckFreq), out var freq) ? freq : 0;
-                setting.Product = values.GetValueOrDefault(RuleParameterNames.Product);
-                if (setting.Product is not null)
-                {
-                    setting.Products.Add(setting.Product);
-                }
-
-                if (values.GetValueOrDefault(RuleParameterNames.SeriesProduct) is { } series)
-                {
-                    setting.SeriesProducts = series.Split(',').ToList();
-                }
-            }
-
-            settings.Add(setting);
+            responses.Add(await MapMasterAsync(master, types, parameterNames));
         }
 
-        return _mapper.Map<List<SpcRuleResponse>>(settings);
+        return responses;
     }
 
     public async Task<FacilityProdLevelResponse> GetFacilitiesAsync()
@@ -132,14 +100,14 @@ public class SpcRuleService : ISpcRuleService
     public async Task<SpcRuleResponse> CreateAsync(SpcRuleRequest request)
     {
         var id = await SaveAsync(0, request);
-        return ToResponse(id, request);
+        return await GetSavedResponseAsync(id);
     }
 
     public async Task<SpcRuleResponse> UpdateAsync(int id, SpcRuleRequest request)
     {
         ServiceGuards.EnsureFound(await _masters.GetByIdAsync(id), nameof(RuleMaster), id);
         await SaveAsync(id, request);
-        return ToResponse(id, request);
+        return await GetSavedResponseAsync(id);
     }
 
     public async Task DeleteAsync(int id)
@@ -161,9 +129,14 @@ public class SpcRuleService : ISpcRuleService
     private async Task<int> SaveAsync(int id, SpcRuleRequest request)
     {
         var isReference = request.CheckType == RuleTypeNames.SpcReference;
-        if (isReference ? string.IsNullOrWhiteSpace(request.Product) : request.Products.Count == 0)
+        if (isReference ? string.IsNullOrWhiteSpace(request.Product) : request.Products.Count == 0 || request.Products.Any(string.IsNullOrWhiteSpace))
         {
             throw new ValidationException(isReference ? "Product is required for SPC_REFERENCE." : "At least one product is required for SPC_GROUP.");
+        }
+
+        if (isReference && (request.SeriesProducts.Count == 0 || request.SeriesProducts.Any(string.IsNullOrWhiteSpace)))
+        {
+            throw new ValidationException("At least one series product is required for SPC_REFERENCE.");
         }
 
         ServiceGuards.EnsureUnique(await _masters.GetByNameAsync(request.Name), id, Messages.SpcNameExists);
@@ -260,11 +233,49 @@ public class SpcRuleService : ISpcRuleService
         }
     }
 
-    private SpcRuleResponse ToResponse(int id, SpcRuleRequest request)
+    private async Task<SpcRuleResponse> GetSavedResponseAsync(int id)
     {
-        var setting = _mapper.Map<SpcRuleSetting>(request);
-        setting.Id = id;
-        setting.UpdateBy = _user.UserId;
+        var master = ServiceGuards.EnsureFound(await _masters.GetByIdAsync(id), nameof(RuleMaster), id);
+        var types = (await _types.GetAllAsync()).ToDictionary(t => t.Id, t => t.Name);
+        var parameterNames = (await _parameters.GetAllAsync()).ToDictionary(p => p.Id, p => p.Name);
+        return await MapMasterAsync(master, types, parameterNames);
+    }
+
+    private async Task<SpcRuleResponse> MapMasterAsync(
+        RuleMaster master, Dictionary<int, string> types, Dictionary<int, string> parameterNames)
+    {
+        var setting = new SpcRuleSetting
+        {
+            Id = master.Id,
+            Name = master.Name,
+            RuleTypeId = master.TypeId,
+            CheckType = types.GetValueOrDefault(master.TypeId, string.Empty),
+            UpdateBy = master.UpdateBy,
+            UpdateDate = master.UpdateDate
+        };
+
+        foreach (var group in await _groups.GetByMasterIdAsync(master.Id))
+        {
+            var values = (await _definitions.GetByGroupIdAsync(group.Id))
+                .GroupBy(d => parameterNames.GetValueOrDefault(d.ParameterId, string.Empty))
+                .ToDictionary(g => g.Key, g => g.First().Value);
+
+            setting.Criteria = group.Criteria;
+            setting.Facility = values.GetValueOrDefault(RuleParameterNames.Facility) ?? string.Empty;
+            setting.ProdLevel = values.GetValueOrDefault(RuleParameterNames.ProdLevel) ?? string.Empty;
+            setting.CheckFreq = int.TryParse(values.GetValueOrDefault(RuleParameterNames.CheckFreq), out var freq) ? freq : 0;
+            setting.Product = values.GetValueOrDefault(RuleParameterNames.Product);
+            if (setting.Product is not null)
+            {
+                setting.Products.Add(setting.Product);
+            }
+
+            if (values.GetValueOrDefault(RuleParameterNames.SeriesProduct) is { } series)
+            {
+                setting.SeriesProducts = series.Split(',').ToList();
+            }
+        }
+
         return _mapper.Map<SpcRuleResponse>(setting);
     }
 

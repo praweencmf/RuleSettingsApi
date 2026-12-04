@@ -36,7 +36,7 @@ public class AuthService : IAuthService
     {
         var terminal = string.IsNullOrWhiteSpace(_login.Terminal) ? Environment.MachineName.ToUpperInvariant() : _login.Terminal;
         await _auth.ValidateLoginAsync(request.UserId, request.Password, terminal, _login.AppName, _login.AppVersion);
-
+        
         var logins = await _auth.GetUserGroupsAsync(request.UserId);
         var userId = logins.FirstOrDefault()?.UserId ?? request.UserId;
 

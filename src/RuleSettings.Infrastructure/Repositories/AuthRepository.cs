@@ -21,6 +21,7 @@ public class AuthRepository : DbRepository, IAuthRepository
         try
         {
             DbMgr.ExecProc("PKG_USER_LOG_IN.sp_validate_user_login", pars);
+            LogMgr.Trace($"User {userId} login validated successfully.");
         }
         catch (Exception ex) when (DbErrors.Translate(ex) is DatabaseException { ErrorNumber: >= 20000 and <= 20999 } db)
         {

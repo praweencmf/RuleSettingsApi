@@ -27,4 +27,5 @@ public class ExceptionHandlingMiddlewareTests
         Assert.Equal((int)expected, json.RootElement.GetProperty("status").GetInt32());
         Assert.StartsWith("application/problem+json", context.Response.ContentType);
     }
+
 }

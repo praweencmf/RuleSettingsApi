@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using ClassLibrary1;
 
 namespace RuleSettings.Api.Middleware;
 
@@ -25,14 +26,18 @@ public class ExceptionHandlingMiddleware
         {
             ex = DbErrors.Translate(ex);
             var (status, title, detail) = Map(ex);
+            var logMessage = $"Request failed with {ex.GetType().Name} (traceId {context.TraceIdentifier})";
             if (status == HttpStatusCode.InternalServerError)
             {
-                _logger.LogError(ex, "Unhandled exception for {Method} {Path} (traceId {TraceId})",
-                    context.Request.Method, context.Request.Path, context.TraceIdentifier);
+                LogMgr.Trace(LogTraceNames.Error, LogTraceType.Error, logMessage);
+                _logger.LogError("Request failed with {ExceptionType} (traceId {TraceId})",
+                    ex.GetType().Name, context.TraceIdentifier);
             }
             else
             {
-                _logger.LogWarning("{Title}: {Detail}", title, detail);
+                LogMgr.Trace(LogTraceNames.Info, LogTraceType.Information, logMessage);
+                _logger.LogWarning("Request failed with {ExceptionType} (traceId {TraceId})",
+                    ex.GetType().Name, context.TraceIdentifier);
             }
 
             var problem = new ProblemDetails { Status = (int)status, Title = title, Detail = detail, Instance = context.Request.Path };

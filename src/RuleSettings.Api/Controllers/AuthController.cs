@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace RuleSettings.Api.Controllers;
 
@@ -8,15 +9,49 @@ namespace RuleSettings.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _auth;
+    private readonly ILoginNotificationService _notifications;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(IAuthService auth)
+    public AuthController(IAuthService auth, ILoginNotificationService notifications, ILogger<AuthController> logger)
     {
         _auth = auth;
+        _notifications = notifications;
+        _logger = logger;
     }
 
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request) => await _auth.LoginAsync(request);
+    [EnableRateLimiting(LoginRateLimiting.PolicyName)]
+    [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests, "application/problem+json")]
+    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
+    {
+        LoginResponse response;
+        try
+        {
+            response = await _auth.LoginAsync(request);
+        }
+        catch (UnauthorizedException)
+        {
+            Notify(request.UserId, succeeded: false);
+            throw;
+        }
+
+        //Notify(response.UserId, succeeded: true);
+        return response;
+    }
+
+    private void Notify(string userId, bool succeeded)
+    {
+        try
+        {
+            _notifications.Notify(userId, succeeded);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Login email notification failed with {ExceptionType}.", ex.GetType().Name);
+        }
+    }
 
     [Authorize]
     [HttpGet("me")]
