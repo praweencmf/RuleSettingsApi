@@ -23,7 +23,7 @@ public class ExceptionHandlingMiddleware
         }
         catch (Exception ex)
         {
-            ex = RuleSettings.Infrastructure.Data.DbErrors.Translate(ex);
+            ex = DbErrors.Translate(ex);
             var (status, title, detail) = Map(ex);
             if (status == HttpStatusCode.InternalServerError)
             {
