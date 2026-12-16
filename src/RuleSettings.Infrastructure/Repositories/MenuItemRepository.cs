@@ -26,6 +26,7 @@ public class MenuItemRepository : DbRepository, IMenuItemRepository
     public async Task<List<MenuItem>> GetActiveByModuleIdAsync(int moduleId) =>
         (await GetAllAsync()).Where(m => m.ModuleId == moduleId && !m.IsDeleted).ToList();
 
+    /// <summary>Persists a menu item and reports a concurrent missing module safely. Author: Praween Kumar.</summary>
     public Task AddAsync(MenuItem menuItem)
     {
         var pars = new List<DbPar>
@@ -36,10 +37,16 @@ public class MenuItemRepository : DbRepository, IMenuItemRepository
             new DbParVarChar2("pageUrl_i", menuItem.PageUrl),
             new DbParVarChar2("createby_i", menuItem.CreateBy)
         };
-        DbMgr.ExecProc("pkg_menu_items.sp_menu_items_add", pars);
+        try { DbMgr.ExecProc("pkg_menu_items.sp_menu_items_add", pars); }
+        catch (Exception ex) when (DbErrors.IsMenuModuleForeignKey(ex))
+        {
+            throw new System.ComponentModel.DataAnnotations.ValidationException(
+                $"Module '{menuItem.ModuleId}' was not found or is deleted.");
+        }
         return Task.CompletedTask;
     }
 
+    /// <summary>Updates a menu item and reports a concurrent missing module safely. Author: Praween Kumar.</summary>
     public Task UpdateAsync(MenuItem menuItem)
     {
         var pars = new List<DbPar>
@@ -51,7 +58,12 @@ public class MenuItemRepository : DbRepository, IMenuItemRepository
             new DbParVarChar2("pageUrl_i", menuItem.PageUrl),
             new DbParVarChar2("updateBy_i", menuItem.UpdateBy)
         };
-        DbMgr.ExecProc("pkg_menu_items.sp_menu_items_edit", pars);
+        try { DbMgr.ExecProc("pkg_menu_items.sp_menu_items_edit", pars); }
+        catch (Exception ex) when (DbErrors.IsMenuModuleForeignKey(ex))
+        {
+            throw new System.ComponentModel.DataAnnotations.ValidationException(
+                $"Module '{menuItem.ModuleId}' was not found or is deleted.");
+        }
         return Task.CompletedTask;
     }
 

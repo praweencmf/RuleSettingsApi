@@ -50,6 +50,7 @@ public class ExceptionHandlingMiddleware
         }
     }
 
+    /// <summary>Maps errors to safe HTTP problem details. Author: Praween Kumar.</summary>
     private static (HttpStatusCode Status, string Title, string Detail) Map(Exception ex) => ex switch
     {
         NotFoundException => (HttpStatusCode.NotFound, "Not Found", ex.Message),
@@ -57,7 +58,7 @@ public class ExceptionHandlingMiddleware
         ChildRecordsFoundException => (HttpStatusCode.Conflict, "Child Records Found", ex.Message),
         UnauthorizedException => (HttpStatusCode.Unauthorized, "Unauthorized", ex.Message),
         System.ComponentModel.DataAnnotations.ValidationException => (HttpStatusCode.BadRequest, "Validation Failed", ex.Message),
-        DatabaseException => (HttpStatusCode.InternalServerError, "Database Error", ex.Message),
+        DatabaseException => (HttpStatusCode.InternalServerError, "Database Error", "A database error occurred."),
         _ => (HttpStatusCode.InternalServerError, "Server Error", "An unexpected error occurred.")
     };
 }

@@ -1,4 +1,5 @@
 using AutoMapper;
+using System.ComponentModel.DataAnnotations;
 
 namespace RuleSettings.Application.Services;
 
@@ -28,18 +29,22 @@ public class MenuItemService : IMenuItemService
     public async Task<List<ModuleResponse>> GetModulesAsync() =>
         _mapper.Map<List<ModuleResponse>>((await _modules.GetAllAsync()).Where(m => !m.IsDeleted));
 
+    /// <summary>Creates a menu item for an active module. Author: Praween Kumar.</summary>
     public async Task CreateAsync(MenuItemRequest request)
     {
         ServiceGuards.EnsureUnique(await _menuItems.GetByNameAsync(request.Name), 0, Messages.MenuItemNameExists);
+        await EnsureActiveModuleAsync(request.ModuleId);
         var menuItem = _mapper.Map<MenuItem>(request);
         menuItem.CreateBy = _user.UserId;
         await _menuItems.AddAsync(menuItem);
     }
 
+    /// <summary>Updates an existing menu item for an active module. Author: Praween Kumar.</summary>
     public async Task UpdateAsync(int id, MenuItemRequest request)
     {
         ServiceGuards.EnsureFound(await _menuItems.GetByIdAsync(id), nameof(MenuItem), id);
         ServiceGuards.EnsureUnique(await _menuItems.GetByNameAsync(request.Name), id, Messages.MenuItemNameExists);
+        await EnsureActiveModuleAsync(request.ModuleId);
         var menuItem = _mapper.Map<MenuItem>(request);
         menuItem.Id = id;
         menuItem.UpdateBy = _user.UserId;
@@ -55,6 +60,14 @@ public class MenuItemService : IMenuItemService
         }
 
         await _menuItems.DeleteAsync(id, _user.UserId);
+    }
+
+    /// <summary>Rejects missing or soft-deleted modules before a write. Author: Praween Kumar.</summary>
+    private async Task EnsureActiveModuleAsync(int moduleId)
+    {
+        var module = await _modules.GetByIdAsync(moduleId);
+        if (module is null || module.IsDeleted)
+            throw new ValidationException($"Module '{moduleId}' was not found or is deleted.");
     }
 
     private async Task<List<MenuItemResponse>> ToResponsesAsync(List<MenuItem> menuItems)

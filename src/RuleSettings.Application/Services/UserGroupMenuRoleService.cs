@@ -1,4 +1,5 @@
 using AutoMapper;
+using System.ComponentModel.DataAnnotations;
 
 namespace RuleSettings.Application.Services;
 
@@ -49,14 +50,30 @@ public class UserGroupMenuRoleService : IUserGroupMenuRoleService
     public async Task<List<UserGroupRoleResponse>> GetUserGroupsAsync() =>
         _mapper.Map<List<UserGroupRoleResponse>>((await _userGroups.GetAllAsync()).Where(g => !g.IsDeleted));
 
-    // Replaces all roles of the user group (same as the legacy delete-then-add flow), atomically.
+    /// <summary>Validates roles and atomically replaces a group's assignments. Author: Praween Kumar.</summary>
     public async Task SaveAsync(UserGroupMenuRoleRequest request)
     {
-        ServiceGuards.EnsureFound(await _userGroups.GetByIdAsync(request.UserGroupId), nameof(UserGroupRole), request.UserGroupId);
+        var group = await _userGroups.GetByIdAsync(request.UserGroupId);
+        ServiceGuards.EnsureFound(group is { IsDeleted: false } ? group : null, nameof(UserGroupRole), request.UserGroupId);
+        var roleIds = request.RoleIds.Where(i => i != 0).Distinct().ToList();
+        if (roleIds.Any(i => i < 0))
+        {
+            throw new ValidationException("Role IDs must reference active roles.");
+        }
+
+        if (roleIds.Count > 0)
+        {
+            var activeIds = (await _roles.GetAllAsync()).Where(r => !r.IsDeleted).Select(r => r.Id).ToHashSet();
+            if (roleIds.Any(i => !activeIds.Contains(i)))
+            {
+                throw new ValidationException("Role IDs must reference active roles.");
+            }
+        }
+
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             await _userGroupMenuRoles.DeleteByUserGroupIdAsync(request.UserGroupId, _user.UserId);
-            foreach (var roleId in request.RoleIds.Where(i => i != 0).Distinct())
+            foreach (var roleId in roleIds)
             {
                 await _userGroupMenuRoles.AddAsync(
                     new UserGroupMenuRole { UserGroupId = request.UserGroupId, RoleId = roleId, CreateBy = _user.UserId });

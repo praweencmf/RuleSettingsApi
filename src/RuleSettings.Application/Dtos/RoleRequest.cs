@@ -5,5 +5,5 @@ namespace RuleSettings.Application.Dtos;
 public class RoleRequest
 {
     [Required, StringLength(100)] public string Name { get; set; } = string.Empty;
-    [StringLength(500)] public string? Description { get; set; }
+    [StringLength(250)] public string? Description { get; set; }
 }

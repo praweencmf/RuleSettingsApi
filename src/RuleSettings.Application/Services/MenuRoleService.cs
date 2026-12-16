@@ -1,4 +1,5 @@
 using AutoMapper;
+using System.ComponentModel.DataAnnotations;
 
 namespace RuleSettings.Application.Services;
 
@@ -32,14 +33,30 @@ public class MenuRoleService : IMenuRoleService
     public async Task<List<RoleResponse>> GetRolesAsync() =>
         _mapper.Map<List<RoleResponse>>((await _roles.GetAllAsync()).Where(r => !r.IsDeleted));
 
-    // Replaces all menu items of the role (same as the legacy delete-then-add flow), atomically.
+    /// <summary>Validates menu items and atomically replaces a role's assignments. Author: Praween Kumar.</summary>
     public async Task SaveAsync(MenuRoleRequest request)
     {
-        ServiceGuards.EnsureFound(await _roles.GetByIdAsync(request.RoleId), nameof(Role), request.RoleId);
+        var role = await _roles.GetByIdAsync(request.RoleId);
+        ServiceGuards.EnsureFound(role is { IsDeleted: false } ? role : null, nameof(Role), request.RoleId);
+        var menuItemIds = request.MenuItemIds.Where(i => i != 0).Distinct().ToList();
+        if (menuItemIds.Any(i => i < 0))
+        {
+            throw new ValidationException("Menu item IDs must reference active menu items.");
+        }
+
+        if (menuItemIds.Count > 0)
+        {
+            var activeIds = (await _menuItems.GetAllAsync()).Where(i => !i.IsDeleted).Select(i => i.Id).ToHashSet();
+            if (menuItemIds.Any(i => !activeIds.Contains(i)))
+            {
+                throw new ValidationException("Menu item IDs must reference active menu items.");
+            }
+        }
+
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             await _menuRoles.DeleteByRoleIdAsync(request.RoleId, _user.UserId);
-            foreach (var menuItemId in request.MenuItemIds.Where(i => i != 0).Distinct())
+            foreach (var menuItemId in menuItemIds)
             {
                 await _menuRoles.AddAsync(new MenuRole { RoleId = request.RoleId, MenuItemId = menuItemId, CreateBy = _user.UserId });
             }

@@ -5,6 +5,20 @@ namespace RuleSettings.Infrastructure.Data;
 // Maps ClassLibrary1 / Oracle failures to application exceptions.
 public static class DbErrors
 {
+    /// <summary>Identifies only the menu-item module foreign-key violation. Author: Praween Kumar.</summary>
+    public static bool IsMenuModuleForeignKey(int number, string message) =>
+        number == 2291 &&
+        message.Contains("(RTT_ADMIN.FK_SMI_MODULES_ID)", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Finds a menu-item module foreign-key violation in wrapped Oracle exceptions. Author: Praween Kumar.</summary>
+    public static bool IsMenuModuleForeignKey(Exception exception)
+    {
+        for (var inner = exception; inner is not null; inner = inner.InnerException)
+            if (inner is OracleException oracle && IsMenuModuleForeignKey(oracle.Number, oracle.Message))
+                return true;
+        return false;
+    }
+
     public static Exception Translate(Exception ex)
     {
         for (var inner = ex; inner is not null; inner = inner.InnerException)
