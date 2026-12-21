@@ -53,8 +53,14 @@ public class ModuleRepository : DbRepository, IModuleRepository
 
     public Task DeleteAsync(int id, string deleteBy)
     {
-        var pars = new List<DbPar> { new DbParInt32("id_i", id), new DbParVarChar2("deleteby_i", deleteBy) };
+        var pars = new List<DbPar> 
+        { 
+            new DbParInt32("id_i", id), 
+            new DbParVarChar2("deleteby_i", deleteBy) 
+        };
+
         DbMgr.ExecProc("pkg_modules.sp_modules_delete", pars);
+
         return Task.CompletedTask;
     }
 

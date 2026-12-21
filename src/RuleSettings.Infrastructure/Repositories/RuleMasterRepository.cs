@@ -67,7 +67,12 @@ public class RuleMasterRepository : DbRepository, IRuleMasterRepository
 
     public Task DeleteAsync(int id, string deleteBy)
     {
-        var pars = new List<DbPar> { new DbParInt32("id_i", id), new DbParVarChar2("deleteBy_i", deleteBy) };
+        var pars = new List<DbPar> 
+        {
+            new DbParInt32("id_i", id), 
+            new DbParVarChar2("deleteBy_i", deleteBy) 
+        };
+
         if (Transaction != null)
         {
             Transaction.ExecProcWithParameters("PKG_RULE_MASTER.sp_rule_master_delete", pars);

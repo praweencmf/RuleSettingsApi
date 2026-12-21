@@ -19,6 +19,10 @@ public class AuthController : ControllerBase
         _logger = logger;
     }
 
+    /// <summary>Authenticates a user and returns a login token.</summary>
+    /// <param name="request">The user credentials.</param>
+    /// <returns>The authenticated user's login response.</returns>
+    /// <author>Praween Kumar</author>
     [AllowAnonymous]
     [HttpPost("login")]
     [EnableRateLimiting(LoginRateLimiting.PolicyName)]
@@ -33,7 +37,7 @@ public class AuthController : ControllerBase
         }
         catch (UnauthorizedException)
         {
-            Notify(request.UserId, succeeded: false);
+            //Notify(request.UserId, succeeded: false);
             throw;
         }
 
@@ -53,6 +57,9 @@ public class AuthController : ControllerBase
         }
     }
 
+    /// <summary>Gets the current authenticated user's profile.</summary>
+    /// <returns>The current user's profile and navigation details.</returns>
+    /// <author>Praween Kumar</author>
     [Authorize]
     [HttpGet("me")]
     public async Task<ActionResult<MeResponse>> Me() => await _auth.GetMeAsync();
